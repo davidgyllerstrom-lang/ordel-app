@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ORDEL" />
+  <title>ORDEL – Svenskt ordspel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & GRUNDLÄGGANDE STYLING
+       ========================================================= */
+    :root {
+      --bg-app: #000000;
+      --bg-surface: #121214;
+      --bg-surface-elevated: #1c1c1e;
+      --border-subtle: #2c2c2e;
+      --border-active: #64d2ff;
+      --accent: #64d2ff;
+      --accent-dim: rgba(100, 210, 255, 0.14);
+      --text-primary: #f5f5f7;
+      --text-secondary: #98989d;
+      --text-muted: #636366;
+
+      /* Spelfärger */
+      --color-correct: #2ea043;
+      --color-present: #d69e2e;
+      --color-absent-tile: #3a3a3c;
+      --color-key-default: #3a3a3e;
+      --color-key-absent-bg: #1c1c1e;
+      --color-key-absent-text: #636366;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* =========================================================
+       APP-LAYOUT (100dvh utan scroll)
+       ========================================================= */
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 0px) 8px env(safe-area-inset-bottom, 8px) 8px;
+      position: relative;
+    }
+
+    /* =========================================================
+       SIDHUVUD
+       ========================================================= */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 4px 8px 4px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 84px;
+    }
+
+    .header-right {
+      justify-content: flex-end;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .brand-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: var(--text-primary);
+      line-height: 1.1;
+      text-indent: 0.18em;
+    }
+
+    .brand-title span {
+      color: var(--accent);
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .date-label {
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .hard-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(100, 210, 255, 0.35);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .hard-badge.visible {
+      display: inline-flex;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--accent);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* =========================================================
+       TOAST-MEDDELANDEN
+       ========================================================= */
+    .toast-container {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: 92%;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: #f5f5f7;
+      color: #000000;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+      text-align: center;
+      animation: toastIn 0.18s ease forwards;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.toast-accent {
+      background: var(--accent);
+      color: #000000;
+    }
+
+    .toast.fade-out {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================
+       SPELPLAN (6x5 RUTNÄT)
+       ========================================================= */
+    .board-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding: 10px 0;
+      overflow: hidden;
+    }
+
+    .board {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 6px;
+      height: min(100%, 400px);
+      aspect-ratio: 5 / 6;
+      max-width: min(100%, 334px);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .tile {
+      width: 100%;
+      height: 100%;
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.4rem, 4.4vh, 2.05rem);
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+      user-select: none;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    /* Inskrivna bokstäver innan inskick får ljusblå accentfärg */
+    .tile[data-state="tbd"] {
+      border-color: var(--border-active);
+      background-color: rgba(100, 210, 255, 0.06);
+      color: var(--accent);
+    }
+
+    .tile[data-state="correct"] {
+      background-color: var(--color-correct);
+      border-color: var(--color-correct);
+      color: #ffffff;
+    }
+
+    .tile[data-state="present"] {
+      background-color: var(--color-present);
+      border-color: var(--color-present);
+      color: #ffffff;
+    }
+
+    .tile[data-state="absent"] {
+      background-color: var(--color-absent-tile);
+      border-color: var(--color-absent-tile);
+      color: #ffffff;
+    }
+
+    /* Brickanimationer */
+    .tile.pop {
+      animation: tilePop 0.12s ease-out;
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.88); }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .row.shake {
+      animation: rowShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes rowShake {
+      10%, 90% { transform: translateX(-2px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
+    }
+
+    .tile.flip {
+      animation: tileFlip 0.52s ease forwards;
+    }
+
+    @keyframes tileFlip {
+      0% { transform: rotateX(0deg); }
+      48% { transform: rotateX(90deg); }
+      52% { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+
+    .tile.win-bounce {
+      animation: tileBounce 0.55s ease forwards;
+    }
+
+    @keyframes tileBounce {
+      0%, 100% { transform: translateY(0); }
+      35% { transform: translateY(-16px); }
+      65% { transform: translateY(-6px); }
+    }
+
+    /* =========================================================
+       SVENSKT SKÄRMTANGENTBORD
+       ========================================================= */
+    .keyboard {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 4px 0 6px 0;
+      width: 100%;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .key {
+      flex: 1;
+      height: clamp(46px, 7vh, 56px);
+      border: none;
+      border-radius: 7px;
+      background-color: var(--color-key-default);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: clamp(0.84rem, 2.3vw, 1rem);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.08s ease;
+      padding: 0;
+      min-width: 0;
+      touch-action: manipulation;
+    }
+
+    .key:active {
+      transform: scale(0.93);
+      filter: brightness(1.15);
+    }
+
+    .key.key-wide {
+      flex: 1.55;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
+
+    .key.key-enter {
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid rgba(100, 210, 255, 0.45);
+      color: var(--accent);
+    }
+
+    .key[data-state="correct"] {
+      background-color: var(--color-correct);
+      color: #ffffff;
+    }
+
+    .key[data-state="present"] {
+      background-color: var(--color-present);
+      color: #ffffff;
+    }
+
+    /* Fel bokstav: mörkad på tangentbordet men fullt klickbar */
+    .key[data-state="absent"] {
+      background-color: var(--color-key-absent-bg);
+      color: var(--color-key-absent-text);
+      border: 1px solid #262629;
+    }
+
+    /* =========================================================
+       MODALER
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+      transform: translateY(12px) scale(0.97);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.05rem;
+    }
+
+    .modal-close:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+    }
+
+    /* Statistik */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 4px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+
+    .dist-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .dist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .dist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .dist-num {
+      width: 14px;
+      text-align: right;
+      color: var(--text-secondary);
+    }
+
+    .dist-bar-wrap {
+      flex: 1;
+      height: 24px;
+      background: var(--bg-surface-elevated);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .dist-bar {
+      height: 100%;
+      min-width: 24px;
+      background: var(--color-absent-tile);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 7px;
+      border-radius: 6px;
+      transition: width 0.4s ease;
+    }
+
+    .dist-bar.highlight {
+      background: var(--color-correct);
+    }
+
+    .stats-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .countdown-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .countdown-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .countdown-time {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000000;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    /* Inställningar */
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+
+    .setting-info h4 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .setting-info p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #2c2c2e;
+      transition: 0.2s;
+      border-radius: 26px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: #000000;
+    }
+
+    /* Regler */
+    .rules-text {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .rules-text strong {
+      color: var(--text-primary);
+    }
+
+    .example-row {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0 6px 0;
+    }
+
+    .example-tile {
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-surface-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+
+    .example-tile.correct { background: var(--color-correct); border-color: var(--color-correct); }
+    .example-tile.present { background: var(--color-present); border-color: var(--color-present); }
+    .example-tile.absent { background: var(--color-absent-tile); border-color: var(--color-absent-tile); }
+
+    /* Hemlig kod-modal */
+    .secret-word-display {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+    }
+
+    .secret-letter {
+      width: 48px;
+      height: 52px;
+      border-radius: 10px;
+      background: var(--accent-dim);
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(100, 210, 255, 0.2);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    @media (max-height: 670px) {
+      header { padding: 6px 2px; }
+      .brand-title { font-size: 1.35rem; }
+      .board { gap: 4px; }
+      .row { gap: 4px; }
+      .keyboard { gap: 4px; }
+      .key { height: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- SIDHUVUD -->
+    <header>
+      <div class="header-left">
+        <button class="icon-btn" id="btnHelp" aria-label="Hjälp och regler" title="Regler">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="brand">
+        <div class="brand-title">ORD<span>EL</span></div>
+        <div class="brand-meta">
+          <span class="date-label" id="headerDate">DAGENS ORD</span>
+          <span class="hard-badge" id="hardBadge">SVÅRT</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button class="icon-btn" id="btnStats" aria-label="Statistik" title="Statistik">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" aria-label="Inställningar" title="Inställningar">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- TOAST-BEHÅLLARE -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <!-- SPELPLAN -->
+    <main class="board-wrapper">
+      <div class="board" id="board" aria-label="Spelplan"></div>
+    </main>
+
+    <!-- SVENSKT SKÄRMTANGENTBORD -->
+    <section class="keyboard" id="keyboard" aria-label="Tangentbord"></section>
+  </div>
+
+  <!-- MODAL: REGLER -->
+  <div class="modal-backdrop" id="modalHelp" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="helpTitle">Regler</h2>
+        <button class="modal-close" data-close="modalHelp" aria-label="Stäng">✕</button>
+      </div>
+      <p class="rules-text">
+        Gissa dagens svenska ord på <strong>5 bokstäver</strong> inom <strong>6 försök</strong>.
+        Efter varje gissning ändrar brickorna färg för att visa hur nära du var.
+      </p>
+
+      <div class="example-row">
+        <div class="example-tile correct">S</div>
+        <div class="example-tile">K</div>
+        <div class="example-tile">O</div>
+        <div class="example-tile">L</div>
+        <div class="example-tile">A</div>
+      </div>
+      <p class="rules-text"><strong>S</strong> finns i ordet och står på rätt plats.</p>
+
+      <div class="example-row">
+        <div class="example-tile">V</div>
+        <div class="example-tile present">Ä</div>
+        <div class="example-tile">R</div>
+        <div class="example-tile">M</div>
+        <div class="example-tile">E</div>
+      </div>
+      <p class="rules-text"><strong>Ä</strong> finns i ordet men på fel plats.</p>
+
+      <div class="example-row">
+        <div class="example-tile">B</div>
+        <div class="example-tile">Å</div>
+        <div class="example-tile">T</div>
+        <div class="example-tile absent">A</div>
+        <div class="example-tile">R</div>
+      </div>
+      <p class="rules-text"><strong>A</strong> finns inte i ordet på någon plats.</p>
+
+      <p class="rules-text" style="border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-bottom: 0;">
+        <strong>Svårt läge:</strong> Alla gröna bokstäver måste stå kvar på exakt samma plats i nästa försök, och alla funna bokstäver (gröna och gula) måste användas igen.<br /><br />
+        Ett nytt <strong>Dagens ord</strong> släpps varje dygn vid midnatt (00:00).
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: STATISTIK -->
+  <div class="modal-backdrop" id="modalStats" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="statsTitle">Statistik</h2>
+        <button class="modal-close" data-close="modalStats" aria-label="Stäng">✕</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="statPlayed">0</div>
+          <div class="stat-label">Spelade</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="statWinPct">0%</div>
+          <div class="stat-label">Vinster</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="statStreak">0</div>
+          <div class="stat-label">Svit</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="statMaxStreak">0</div>
+          <div class="stat-label">Bästa svit</div>
+        </div>
+      </div>
+
+      <div class="dist-title">Fördelning av försök</div>
+      <div class="dist-list" id="distList"></div>
+
+      <div class="stats-footer">
+        <div class="countdown-box">
+          <span class="countdown-label">Nästa ord om</span>
+          <span class="countdown-time" id="countdownTimer">00:00:00</span>
+        </div>
+        <button class="btn-primary" id="btnShare">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          Dela resultat
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTÄLLNINGAR -->
+  <div class="modal-backdrop" id="modalSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsTitle">Inställningar</h2>
+        <button class="modal-close" data-close="modalSettings" aria-label="Stäng">✕</button>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <h4>Svårt läge</h4>
+          <p>Alla avslöjade ledtrådar måste användas i efterföljande gissningar. Kan bara ändras innan första gissningen.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleHardMode" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <h4>Strikt ordlista</h4>
+          <p>Kontrollera att gissningar finns i den inbyggda svenska ordlistan. Slå av för att testa ovanliga ord.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleStrictDict" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HEMLIG KOD -->
+  <div class="modal-backdrop" id="modalSecret" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="secretTitle" style="color: var(--accent);">Hemlig kod aktiverad</h2>
+        <button class="modal-close" data-close="modalSecret" aria-label="Stäng">✕</button>
+      </div>
+      <p class="rules-text" style="text-align: center; margin-bottom: 6px;">
+        Dagens rätta ord är:
+      </p>
+      <div class="secret-word-display" id="secretWordDisplay"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" data-close="modalSecret">Stäng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       1. SVENSK DATABAS MED FEMBOKSTAVSORD
+       ========================================================= */
+    // Kuraterad lista med 450+ vanliga svenska 5-bokstavsord för Dagens ord
+    const RAW_SOLUTION_WORDS = [
+      "AFTON","AGERA","AKTIE","AKTIV","AKTÖR","ALARM","ALBUM","ANDAS","ANDEL","ANDRA","ANING","ANKEL","ANNAN","ANNAT","ANTAL",
+      "ANTIK","APRIL","ARENA","ARKIV","AROMA","ARTIG","ASKAR","ASTMA","ATLAS","ATLET","AVGAS","AVISA","AVSKY","AVTAL","AVUND",
+      "BACKA","BACKE","BAGGE","BAKOM","BAKRE","BAKÅT","BALJA","BANAN","BANDA","BANJO","BANKA","BANTA","BARON","BARSK","BASAR",
+      "BASIS","BASTA","BASTU","BEBIS","BEDJA","BEDRA","BEGÄR","BEHAG","BEHOV","BEIGE","BELÖP","BENIG","BEROR","BESKA","BESÖK",
+      "BETYG","BEVIS","BIBEL","BIDRA","BIKTA","BILDA","BINDA","BINGO","BITEN","BITER","BITSK","BJUDA","BJÖRK","BJÖRN","BLAND",
+      "BLANK","BLASK","BLEKA","BLICK","BLIND","BLINK","BLIXT","BLOCK","BLOND","BLOSS","BLOTT","BLUES","BLUFF","BLUND","BLÅSA",
+      "BLÅST","BLÄCK","BLÖDA","BLÖJA","BLÖTA","BOCKA","BOETT","BOLAG","BOLLA","BOMBA","BONDE","BONUS","BORDA","BORDE","BORGA",
+      "BORRA","BORST","BORTA","BOXER","BRAGD","BRAND","BRANT","BRASA","BRAVO","BREDA","BREDD","BRING","BRINN","BRIST","BROMS",
+      "BRONS","BROSK","BROTT","BRUKA","BRUNA","BRUNN","BRUNT","BRUSA","BRYGD","BRYGG","BRYNA","BRYSK","BRYTA","BRÅKA","BRÅTE",
+      "BRÄCK","BRÄDA","BRÄDE","BRÄND","BRÄNN","BRÄNT","BRÖLA","BRÖST","BUFFA","BUGGA","BUKTA","BULLE","BULNA","BULTA","BUNKE",
+      "BUNTA","BUREN","BURKA","BUSIG","BUSKE","BUTIK","BYGEL","BYGGA","BYGGE","BYLTE","BYRÅN","BYTAR","BYTER","BYTES","BYTTA",
+      "BYXOR","BÅGAR","BÅGNA","BÅTAR","BÄDDA","BÄGGE","BÄLTE","BÄNDA","BÄNKA","BÄRGA","BÄSTA","BÄSTE","BÄVER","BÖJAS","BÖJER",
+      "BÖLJA","BÖNER","BÖRDA","BÖRJA","BÖSSA","BÖTER","CAMPA","CEDER","CELLO","CHANS","CHARM","CHATT","CHECK","CHILI","CHIPS",
+      "CHOCK","CIDER","CIRKA","CITAT","CIVIL","CLOWN","COACH","CROSS","CURRY","CYKEL","CYKLA","DADEL","DAGAR","DAGEN","DAGIS",
+      "DALAR","DALEN","DAMER","DAMMA","DANSA","DANSK","DARRA","DATOR","DATUM","DEBUT","DEGAR","DEJTA","DEKAD","DEKOR","DELAD",
+      "DELAR","DELTA","DEMON","DENIM","DENNA","DENNE","DEPPA","DERBY","DESTO","DETTA","DIETA","DIGGA","DIKTA","DIMMA","DIMPA",
+      "DISCO","DISIG","DISKA","DISKO","DISSA","DITÅT","DJÄRV","DJUPA","DJUPT","DOCKA","DOFTA","DOGMA","DOLDA","DOLDE","DOLSK",
+      "DOMAR","DOMNA","DONOR","DOPPA","DOSER","DRACK","DRAGA","DRAKE","DRAMA","DREJA","DRESS","DRICK","DRIFT","DRILL","DRINK",
+      "DRIVA","DROGA","DROPP","DRUVA","DRYCK","DRYGA","DRYGT","DRYPA","DRÄKT","DRÄNG","DRÄNK","DRÄPA","DRÖJA","DRÖMA","DRÖNA",
+      "DUBBA","DUCKA","DUELL","DUETT","DUGGA","DUGER","DUKAR","DUMMA","DUMPA","DUNGE","DUNKA","DUNSA","DUNST","DUSCH","DUVAN",
+      "DVALA","DVÄRG","DYGNA","DYKAR","DYKER","DYLIK","DYNGA","DYRKA","DÅLIG","DÅRAR","DÅSIG","DÄCKA","DÄMMA","DÄMPA","DÄRAV",
+      "DÄROM","DÄRPÅ","DÄRÅT","DÖDAD","DÖDAR","DÖDEN","DÖLJA","DÖMAS","DÖMDA","DÖMER","DÖPAR","DÖPER","DÖRAR","EFTER","EKLÖV",
+      "EKSEM","ELAKA","ELAKT","ELBIL","ELDAD","ELDAR","ELDIG","ELLER","ELNÄT","ELSKA","EMALJ","ENBÄR","ENGEL","ENHET","ENIGA",
+      "ENIGT","ENKEL","ENKÄT","ENORM","ENRUM","ENSAM","ENTAL","ENTRÉ","ENVIS","ENZYM","EPISK","EPOXI","ESSÄN","ESTER","ETAGE",
+      "ETAPP","ETISK","ETTER","EVIGA","EVIGT","EXAKT","EXTRA","FABEL","FACIT","FADER","FAGER","FAKIR","FAKTA","FALLA","FALNA",
+      "FALSA","FALSK","FAMLA","FAMNA","FANER","FARAN","FARAO","FARIN","FARIT","FARMA","FARSA","FASAD","FASAN","FASON","FASTA",
+      "FASTE","FATAL","FATTA","FAUNA","FAVÖR","FEBER","FEGIS","FEJDA","FEJKA","FELAR","FEMMA","FEMTE","FERIE","FESTA","FETMA",
+      "FIBER","FICKA","FIGUR","FIKAN","FIKAR","FIKON","FILEN","FILMA","FILUR","FIMPA","FINAL","FINNA","FINNE","FINNS","FINTA",
+      "FIRAD","FIRAR","FIRMA","FISKA","FISKE","FIXAD","FIXAR","FJANT","FJORD","FJÄLL","FJÄRD","FLACK","FLAGA","FLAGG","FLANK",
+      "FLASH","FLATA","FLAXA","FLERA","FLEST","FLICK","FLIKA","FLINA","FLING","FLINK","FLINT","FLISA","FLOCK","FLOPP","FLORA",
+      "FLOTT","FLUFF","FLUGA","FLUKT","FLUOR","FLYGA","FLYKT","FLYTA","FLYTT","FLÅSA","FLÅTT","FLÄCK","FLÄKA","FLÄKT","FLÄMT",
+      "FLÄRD","FLÄSK","FLÄTA","FLÖDA","FLÖDE","FLÖJT","FLÖRT","FLÖTE","FNISS","FNYSA","FODER","FODRA","FOGDE","FOKUS","FOLIE",
+      "FOLKA","FORMA","FORNA","FORNT","FORSA","FORUM","FOTAD","FOTON","FRACK","FRAKT","FRANK","FRANS","FRASA","FREAK","FREDA",
+      "FRIAK","FRIAR","FRIGE","FRISK","FRIST","FRITA","FRITT","FRODA","FROMM","FRONT","FROST","FRUGA","FRUKT","FRYSA","FRYST",
+      "FRÅGA","FRÄCK","FRÄLS","FRÄNA","FRÄSA","FRÄTA","FRÖJD","FUKTA","FULNA","FUMLA","FUNKA","FURIR","FUSKA","FYLLA","FYNDA",
+      "FYREN","FYRIG","FYSIK","FÅGEL","FÅLLA","FÅNGA","FÅNGE","FÅNIG","FÅTAL","FÄBOD","FÄDER","FÄKTA","FÄLLA","FÄLLE","FÄLLT",
+      "FÄRDA","FÄRGA","FÄRJA","FÄRRE","FÄRSK","FÄSTA","FÄSTE","FÖDAN","FÖDDA","FÖDDE","FÖDER","FÖLJA","FÖLJD","FÖLJE","FÖLJT",
+      "FÖRBI","FÖRDA","FÖRDE","FÖRRA","FÖRRE","FÖRST","FÖRUT","GABON","GADDA","GAGNA","GALAX","GALEN","GALET","GALGE","GALLA",
+      "GALON","GALÄR","GAMLA","GAMLE","GAMMA","GAPAR","GAPIG","GARDE","GARVA","GASAR","GASEN","GASIG","GASOL","GASTA","GATAN",
+      "GATOR","GAVEL","GECKO","GEGGA","GEHÖR","GEMEN","GEMÅL","GENOM","GENRE","GETTO","GEVÄR","GIFTA","GIFTE","GILLA","GILLE",
+      "GIPSA","GIRIG","GISPA","GISSA","GIVEN","GIVER","GIVET","GIVIT","GIVNA","GJORD","GJORT","GJUTA","GLADA","GLADE","GLANA",
+      "GLANS","GLAPA","GLAPP","GLASA","GLASS","GLATT","GLEST","GLIDA","GLIMT","GLIPA","GLISA","GLOPP","GLOSA","GLUGG","GLUPA",
+      "GLUTA","GLÄDS","GLÄFS","GLÄNS","GLÄNT","GLÖDA","GLÖGG","GLÖMD","GLÖMT","GNABB","GNAGA","GNATA","GNEJS","GNIDA","GNIST",
+      "GNOLA","GNUGG","GNÄGG","GNÄLL","GODIS","GODTA","GOLFA","GOLVA","GOMMA","GOSIG","GOSSE","GOTIK","GOTTA","GOUDA","GRABB",
+      "GRADA","GRAMS","GRANA","GRAND","GRANN","GRANT","GRAPE","GRAVA","GRAVD","GRAVT","GREJA","GRENA","GREPP","GREVE","GRIFT",
+      "GRILL","GRIMA","GRINA","GRIND","GRIPA","GRISA","GRISK","GRODA","GRODD","GROGG","GROLL","GROPA","GROSS","GROTT","GROVA",
+      "GROVT","GRUFF","GRUMS","GRUND","GRUPP","GRUSA","GRUTA","GRUVA","GRYMT","GRYNA","GRYTA","GRÅNA","GRÅTA","GRÅTT","GRÄLA",
+      "GRÄMA","GRÄND","GRÄNS","GRÄSA","GRÄVA","GRÄVD","GRÄVT","GRÖDA","GRÖNA","GRÖNT","GRÖPA","GRÖTA","GUBBE","GUDAR","GUDOM",
+      "GUIDA","GUIDE","GULDA","GULLA","GULNA","GUMMA","GUMMI","GUMPA","GUMSE","GUNGA","GUNST","GUPPA","GURKA","GYMMA","GYNNA",
+      "GYROS","GÅNGA","GÅRDA","GÅSEN","GÅTAN","GÅTOR","GÅVAN","GÅVOR","GÄCKA","GÄDDA","GÄLDA","GÄLLA","GÄLLE","GÄLLT","GÄNGA",
+      "GÄRDE","GÄRNA","GÄSPA","GÄSTA","GÖDER","GÖKEN","GÖMMA","GÖMDA","GÖMDE","GÖMME","GÖRAS","HABIL","HABIT","HACKA","HADES",
+      "HAFFA","HAFSA","HAGEL","HAGGA","HAGLA","HAIKU","HAJAR","HAJKA","HAJPA","HAKAN","HAKAR","HAKOR","HALKA","HALLA","HALLÅ",
+      "HALMA","HALON","HALSA","HALTA","HALVA","HALVT","HAMBO","HAMNA","HAMPA","HAMRA","HANDA","HANEN","HANNA","HANSA","HAREN",
+      "HARIG","HARKA","HARMA","HARPA","HARVA","HASCH","HASPA","HASTA","HATAD","HATAR","HATET","HATTA","HAVEN","HAVET","HAVRE",
+      "HEAVY","HEDEN","HEDER","HEDNA","HEDRA","HEJDA","HEKTO","HELGA","HELGD","HELIG","HELNA","HELST","HELÅR","HEMMA","HEMSK",
+      "HENNA","HENNE","HERDE","HERMA","HERRE","HERTZ","HETSA","HETTA","HICKA","HIMLA","HINDU","HINKA","HINNA","HINTA","HISNA",
+      "HISSA","HITOM","HITRE","HITTA","HITÅT","HJALP","HJORD","HJORT","HJULA","HJÄLM","HJÄLP","HOBBY","HOJTA","HOKUS","HOLKA",
+      "HOLME","HONAN","HONOM","HONOR","HOPAR","HOPAS","HOPEN","HOPPA","HORDA","HOSTA","HOTAD","HOTAR","HOTET","HOVAR","HOVRA",
+      "HUDAR","HUDEN","HUGAD","HUGGA","HUKAR","HULDA","HULKA","HUMAN","HUMLA","HUMLE","HUMMA","HUMOR","HUMUS","HUMÖR","HURRA",
+      "HUSAR","HUSEN","HUSET","HUSLY","HUSSE","HUVAN","HUVUD","HYDDA","HYDRA","HYENA","HYFSA","HYGGE","HYLLA","HYLLE","HYLSA",
+      "HYMLA","HYMNA","HYNDA","HYPAD","HYRAN","HYRAR","HYRDA","HYRDE","HYROR","HYSCH","HYSSA","HYSTA","HYTTA","HYVEL","HYVLA",
+      "HÅGEN","HÅLAN","HÅLET","HÅLIG","HÅLLA","HÅLLE","HÅLLT","HÅNAD","HÅNAR","HÅNET","HÅNLE","HÅRAR","HÅRDA","HÅRDE","HÅRET",
+      "HÅRIG","HÅVAR","HÅVEN","HÄCKA","HÄDAD","HÄDAN","HÄDAR","HÄFTE","HÄGNA","HÄGRA","HÄKTA","HÄKTE","HÄLAR","HÄLFT","HÄLLA",
+      "HÄLLE","HÄLLT","HÄLSA","HÄLTA","HÄMMA","HÄMNA","HÄMND","HÄMTA","HÄNDA","HÄNDE","HÄNGA","HÄNGD","HÄNGT","HÄPEN","HÄPNA",
+      "HÄRAD","HÄRAV","HÄRDA","HÄREN","HÄRJA","HÄRMA","HÄROM","HÄRPA","HÄRPÅ","HÄRVA","HÄSTA","HÄTTA","HÄVDA","HÄVEL","HÄVER",
+      "HÖFTA","HÖGAR","HÖGEN","HÖGER","HÖGRE","HÖGST","HÖJAS","HÖJDA","HÖJDE","HÖJER","HÖKEN","HÖLJA","HÖLJD","HÖLJE","HÖLJT",
+      "HÖNAN","HÖNOR","HÖNSA","HÖRAS","HÖRDA","HÖRDE","HÖRDU","HÖRNA","HÖRNI","HÖSTA","HÖTTA","IDEAL","IDIOM","IDIOT","IDKAS",
+      "IDOGA","IDYLL","IFALL","IFATT","IFJOL","IFRÅN","IGELN","IGLAR","IGLON","IGÅNG","IHJÄL","IKAPP","IKONA","IKULL","ILAND",
+      "ILBUD","ILLER","ILSKA","ILTÅG","IMAGE","IMMAN","IMMIG","IMMUN","IMPRO","INATT","INDEX","INDIE","INERT","INFÖR","INGEN",
+      "INGET","INKOM","INKÖP","INLED","INLÅN","INLÄR","INNAN","INNER","INRED","INSJÖ","INSYN","INSÅG","INTAG","INTAR","INTET",
+      "INTIG","INTIM","INTRO","INTYG","INTÅG","INUTI","INVAL","INVID","INVIG","INÖVA","IRONI","IRRAR","ISBAD","ISBIT","ISFRI",
+      "ISHAV","ISIGA","ISIGT","ISKUB","ISLAM","ISPIK","ISTID","ISVAK","ISVÄG","IVERN","IVRAR","IVRIG","JACKA","JAGAD","JAGAR",
+      "JAGAT","JAKTA","JAMAR","JAMEN","JAPSA","JEANS","JIPPO","JOBBA","JODLA","JOGGA","JOJKA","JOKER","JOLLE","JOMEN","JORDA",
+      "JOULE","JUBEL","JUBLA","JUICE","JULAR","JULEN","JULIG","JUMBO","JUMPA","JUNTA","JURYN","JUSTA","JUSTE","JUVEL","JUVER",
+      "JYCKE","JYMPA","JÄKEL","JÄKLA","JÄKTA","JÄMKA","JÄMNA","JÄMNT","JÄMRA","JÄMTE","JÄNKA","JÄNTA","JÄRPE","JÄSER","JÄSTA",
+      "JÄTTE","JÄVIG","JÖKEL","KABAL","KABEL","KABIN","KACKA","KADER","KAFFE","KAGGE","KAJAK","KAJAN","KAJEN","KAKAO","KAKAN",
+      "KAKEL","KAKOR","KALAS","KALIF","KALKA","KALLA","KALLE","KALLT","KALNA","KALVA","KAMEL","KAMEN","KAMIN","KAMMA","KAMPA",
+      "KANAL","KANEL","KANIN","KANNA","KANON","KANOT","KANTA","KAPAD","KAPAR","KAPPA","KARAT","KARDA","KARMA","KARPA","KARSK",
+      "KARTA","KARVA","KASSA","KASSE","KASTA","KASUS","KATIG","KATOD","KATTA","KAVAJ","KAVAT","KAVEL","KAVLA","KAXIG","KEBAB",
+      "KEDJA","KEFIR","KELAR","KELIG","KEMIN","KENDO","KERUB","KHAKI","KICKA","KIKAR","KIKNA","KILAR","KILLA","KILLE","KILOT",
+      "KINES","KININ","KINKA","KIOSK","KIPPA","KIRRA","KISEL","KISSA","KISSE","KISTA","KITTA","KIVAS","KLABB","KLACK","KLADD",
+      "KLAFF","KLAGA","KLAMP","KLANG","KLANK","KLANT","KLAPP","KLARA","KLARE","KLART","KLASE","KLASS","KLATT","KLAVA","KLAVE",
+      "KLEMA","KLENA","KLENT","KLETA","KLIAR","KLIBB","KLICK","KLIMA","KLING","KLINK","KLINT","KLIPP","KLIRR","KLIVA","KLOAK",
+      "KLOCK","KLONA","KLOSS","KLOTA","KLOVE","KLUBB","KLUCK","KLUDD","KLUMP","KLUNK","KLUNS","KLURA","KLUTA","KLYFT","KLYKA",
+      "KLYVA","KLÅDA","KLÄCK","KLÄDD","KLÄDE","KLÄMD","KLÄMT","KLÄNG","KLÄPP","KLÄTT","KLÖSA","KLÖST","KLÖVA","KNACK","KNAKA",
+      "KNALL","KNAPA","KNAPP","KNARK","KNARR","KNASA","KNAST","KNATA","KNEGA","KNEKT","KNEPA","KNICK","KNIPA","KNIPS","KNIRK",
+      "KNIRR","KNIVA","KNIXA","KNOCK","KNOGA","KNOGE","KNOPA","KNOPP","KNORR","KNOTA","KNOTT","KNUBB","KNUFF","KNUTA","KNYCK",
+      "KNYLA","KNYST","KNYTA","KNYTE","KNÅDA","KNÅPA","KNÄCK","KNÄNA","KNÄPP","KNÖLA","KOALA","KOBBE","KOBRA","KOCKA","KODAD",
+      "KODAR","KODEN","KODER","KODEX","KOFTA","KOGER","KOJAN","KOJOR","KOKAD","KOKAR","KOKAS","KOKAT","KOKER","KOKET","KOKOS",
+      "KOKSA","KOKTA","KOKTE","KOLAN","KOLAR","KOLEN","KOLET","KOLIK","KOLJA","KOLLA","KOLLI","KOLLO","KOLON","KOLOS","KOLVA",
+      "KOMBI","KOMET","KOMIK","KOMMA","KOMNA","KOMPA","KOMST","KONEN","KONER","KONST","KONTO","KOPIA","KOPPA","KOPRA","KORAL",
+      "KORAN","KORDA","KOREN","KORER","KORKA","KORNA","KORPA","KORRE","KORSA","KORTA","KORTE","KORUS","KORVA","KOSSA","KOSTA",
+      "KOTTE","KRAFS","KRAFT","KRAGE","KRAKA","KRAKE","KRAMA","KRAMP","KRAMS","KRANA","KRANK","KRANS","KRASA","KRASS","KRAXA",
+      "KREOL","KRETS","KRIGA","KRILL","KRING","KRISA","KRITA","KROAT","KROCK","KROKA","KROKI","KROMA","KRONA","KROPP","KROSS",
+      "KRUBB","KRUKA","KRULL","KRUSA","KRUTA","KRYDD","KRYMP","KRYPA","KRYSS","KRÅKA","KRÅMA","KRÄKA","KRÄKS","KRÄKT","KRÄLA",
+      "KRÄMA","KRÄNG","KRÄNK","KRÄVA","KRÄVD","KRÄVT","KRÖKA","KRÖKT","KRÖNA","KRÖNT","KUBAN","KUBEN","KUBER","KUBIK","KUDDE",
+      "KUGGA","KUGGE","KULAN","KULAR","KULEN","KULET","KULIG","KULLA","KULLE","KULNA","KULOR","KULTA","KULÖR","KUMIN","KUMMA",
+      "KUNDE","KUNGA","KUNNA","KUPAN","KUPOL","KUPOR","KUPPA","KURAR","KUREN","KURER","KURIR","KURRA","KURSA","KURVA","KUSIN",
+      "KUSKA","KUSTA","KUTAD","KUTAR","KUTIG","KUTTA","KUTYM","KUVAD","KUVAR","KUVÖS","KVALA","KVALM","KVANT","KVARG","KVARK",
+      "KVARN","KVART","KVASI","KVASS","KVAST","KVAVA","KVAVT","KVICK","KVIDA","KVIGA","KVINT","KVIST","KVITT","KVOTA","KVÄDE",
+      "KVÄKA","KVÄLL","KVÄSA","KVÄVA","KVÄVD","KVÄVE","KVÄVT","KYFFE","KYLAN","KYLAR","KYLDA","KYLDE","KYLEN","KYLER","KYLIG",
+      "KYLNA","KYNNE","KYRKA","KYSKA","KYSKT","KYSSA","KYSST","KÅDAN","KÅDIG","KÅKAR","KÅKEN","KÅLEN","KÅPAN","KÅPOR","KÅREN",
+      "KÅTAN","KÄCKA","KÄCKT","KÄFTA","KÄGEL","KÄGLA","KÄKAD","KÄKAR","KÄKEN","KÄKET","KÄLAN","KÄLKE","KÄLLA","KÄLTA","KÄMPA",
+      "KÄMPE","KÄNDA","KÄNDE","KÄNGA","KÄNNA","KÄNNS","KÄRAR","KÄREN","KÄRIL","KÄRNA","KÄRRA","KÄRVA","KÄXEN","KÄXET","KÖADE",
+      "KÖKAR","KÖKEN","KÖKET","KÖLAR","KÖLEN","KÖNEN","KÖNET","KÖPAD","KÖPAR","KÖPAS","KÖPEN","KÖPER","KÖPET","KÖPTA","KÖPTE",
+      "KÖRAR","KÖRAS","KÖRDA","KÖRDE","KÖREN","KÖRER","KÖRNA","KÖTTA","LABBA","LABER","LABIL","LACKA","LADAN","LADDA","LADOR",
+      "LAFSA","LAGAD","LAGAR","LAGAS","LAGAT","LAGDA","LAGDE","LAGEN","LAGER","LAGET","LAGOM","LAGRA","LAGUN","LAKAN","LAKEJ",
+      "LALLA","LAMMA","LAMPA","LANDA","LANGA","LANKA","LANSA","LAPIS","LAPPA","LAPSK","LARGO","LARMA","LARVA","LASER","LASKA",
+      "LASSA","LASSO","LASTA","LASUR","LATEX","LATIN","LATTA","LAVAN","LAVAR","LAVEN","LAXAR","LAXEN","LEASA","LEDAD","LEDAR",
+      "LEDAS","LEDDA","LEDDE","LEDEN","LEDER","LEDET","LEDIG","LEGAL","LEGAT","LEGIO","LEJAD","LEJAR","LEJDA","LEJDE","LEJON",
+      "LEKAR","LEKAS","LEKEN","LEKER","LEKIS","LEKTA","LEKTE","LEMUR","LENAR","LENTO","LEPRA","LERAN","LERIG","LEROR","LETAD",
+      "LETAR","LETAS","LETAT","LEVAR","LEVDE","LEVER","LEVRA","LIANA","LIDER","LIDIT","LIDNA","LIFTA","LIGAN","LIGGA","LIGOR",
+      "LIKAD","LIKAR","LIKEN","LIKET","LIKNA","LIKÖR","LILJA","LILLA","LILLE","LIMBO","LIMMA","LIMPA","LINAN","LINDA","LINJE",
+      "LINKA","LINNE","LINOR","LIPAR","LIPID","LIPIG","LIRAN","LIRAR","LIRKA","LISMA","LISTA","LITAD","LITAR","LITAS","LITEN",
+      "LITER","LITET","LITSA","LIVAD","LIVAR","LIVEN","LIVET","LJUDA","LJUGA","LJUNG","LJUSA","LJUST","LJUTA","LJUVA","LJUVT",
+      "LOBBA","LOBBY","LOCKA","LODAD","LODAR","LODDA","LODEN","LODET","LODIS","LOFFA","LOFTA","LOGAR","LOGEN","LOGER","LOGGA",
+      "LOGIK","LOJAL","LOKAL","LOKEN","LOKET","LOMMA","LONKA","LOOPA","LOPPA","LORTA","LOSKA","LOSSA","LOSTA","LOTSA","LOTTA",
+      "LOTTO","LOTUS","LOVAD","LOVAR","LOVAS","LOVAT","LOVEN","LOVET","LUBBA","LUCIA","LUCKA","LUDEN","LUDET","LUDNA","LUFFA",
+      "LUFSA","LUFTA","LUGGA","LUGNA","LUGNT","LUKTA","LULLA","LUMEN","LUMPA","LUNAR","LUNCH","LUNDA","LUNGA","LUNKA","LUNNE",
+      "LUNSA","LUNTA","LUPIN","LUPUS","LURAD","LURAR","LURAS","LURAT","LUREN","LURIG","LURKA","LURVA","LUSEN","LUSIG","LUSKA",
+      "LUSSA","LUSSE","LUSTA","LUTAD","LUTAN","LUTAR","LUTAS","LUTEN","LUTET","LUTOR","LUVAN","LUVOR","LYCKA","LYDAR","LYDDA",
+      "LYDDE","LYDER","LYDIG","LYFTA","LYFTE","LYKTA","LYMFA","LYNCH","LYNNE","LYRAN","LYRIK","LYROR","LYSAS","LYSEN","LYSER",
+      "LYSET","LYSTA","LYSTE","LYTEN","LYTET","LYTTA","LYXAR","LYXEN","LYXIG","LÅDAN","LÅDOR","LÅGAN","LÅGOR","LÅNAD","LÅNAR",
+      "LÅNAS","LÅNAT","LÅNEN","LÅNET","LÅNGA","LÅNGE","LÅNGT","LÅREN","LÅRET","LÅSAD","LÅSAR","LÅSAS","LÅSEN","LÅSER","LÅSET",
+      "LÅSTA","LÅSTE","LÅTAR","LÅTEN","LÅTER","LÅTIT","LÅTSA","LÄCKA","LÄCKS","LÄCKT","LÄDER","LÄGAR","LÄGEN","LÄGER","LÄGES",
+      "LÄGET","LÄGGA","LÄGGS","LÄGRA","LÄGRE","LÄGST","LÄKAD","LÄKAR","LÄKAS","LÄKER","LÄKTA","LÄKTE","LÄMNA","LÄMPA","LÄNDA",
+      "LÄNDE","LÄNEN","LÄNET","LÄNGA","LÄNGD","LÄNGE","LÄNKA","LÄNSA","LÄPPA","LÄRAD","LÄRAN","LÄRAR","LÄRAS","LÄRDA","LÄRDE",
+      "LÄRFT","LÄRKA","LÄROR","LÄSAS","LÄSER","LÄSKA","LÄSPA","LÄSSA","LÄSTA","LÄSTE","LÄSÅR","LÄTEN","LÄTET","LÄTTA","LÄXAN",
+      "LÄXOR","LÖDAD","LÖDAN","LÖDAR","LÖDDA","LÖDDE","LÖDER","LÖDIG","LÖGAR","LÖJAN","LÖJEN","LÖJET","LÖJOR","LÖKAR","LÖKEN",
+      "LÖKIG","LÖMSK","LÖNAD","LÖNAR","LÖNAS","LÖNAT","LÖNEN","LÖNER","LÖNNA","LÖPAR","LÖPAS","LÖPEN","LÖPER","LÖPET","LÖPNA",
+      "LÖPSK","LÖPTA","LÖPTE","LÖSAR","LÖSAS","LÖSEN","LÖSER","LÖSGE","LÖSKA","LÖSNA","LÖSTA","LÖSTE","LÖVAD","LÖVAR","LÖVEN",
+      "LÖVET","LÖVIG","MACHO","MACKA","MADAM","MAGAR","MAGEN","MAGER","MAGIN","MAGMA","MAGRA","MAJOR","MAJSA","MAKAD","MAKAK",
+      "MAKAN","MAKAR","MAKEN","MAKER","MAKET","MAKOR","MAKRO","MAKTA","MALAD","MALAR","MALAS","MALDA","MALDE","MALEN","MALER",
+      "MALET","MALJA","MALLA","MALMA","MALTA","MALVA","MALÖR","MAMBA","MAMBO","MAMMA","MANAD","MANAN","MANAR","MANAS","MANAT",
+      "MANEN","MANER","MANET","MANGA","MANGO","MANIA","MANIN","MANKE","MANNA","MANOR","MANTA","MANUS","MAORI","MAPPA","MARAN",
+      "MARIG","MARIN","MARKA","MAROR","MARSK","MASAR","MASEN","MASIG","MASKA","MASSA","MASTA","MASUR","MATAD","MATAR","MATAS",
+      "MATAT","MATCH","MATEN","MATIG","MATOS","MATRO","MATSA","MATTA","MATTE","MAUVE","MAXAD","MAXAR","MAXIM","MEDAN","MEDEL",
+      "MEDGE","MEDIA","MEDIO","MEDLA","MEDTA","MEJAD","MEJAR","MEJKA","MEJLA","MEKAR","MELIS","MELON","MENAD","MENAR","MENAS",
+      "MENAT","MENED","MENIG","MENYN","MERIT","MESAR","MESEN","MESIG","MESON","MESSA","MESTA","MESTE","METAD","METAN","METAR",
+      "METAS","METER","METOD","METRO","METYL","MEZZE","MEZZO","MICRO","MIDJA","MIFFO","MIKRA","MIKRO","MILAN","MILDA","MILDE",
+      "MILEN","MILIS","MILJÖ","MILOR","MIMAR","MIMIK","MINAN","MINAS","MINEN","MINER","MINKA","MINNA","MINNE","MINNS","MINOR",
+      "MINST","MINTA","MINUS","MINUT","MIRRA","MISSA","MISTA","MISTE","MISÄR","MITRA","MITTA","MIXAD","MIXAR","MIXEN","MIXER",
+      "MJUGG","MJUKA","MJUKT","MJÄKA","MJÄLL","MJÖLA","MJÖLK","MOBBA","MOBIL","MOCKA","MODAL","MODDA","MODEM","MODEN","MODER",
+      "MODET","MODIG","MODUL","MODUS","MOGEN","MOGET","MOGNA","MOGUL","MOJIG","MOJNA","MOKKA","MOLEN","MOLLA","MOLNA","MOMSA",
+      "MONAD","MOPED","MOPPA","MOPPE","MOPSA","MORAL","MORAS","MORDA","MOREN","MORFA","MORLA","MORNA","MOROT","MORRA","MORSA",
+      "MORSE","MORSK","MORÄN","MOSAD","MOSAR","MOSAS","MOSAT","MOSEL","MOSEN","MOSET","MOSIG","MOSKÉ","MOSSA","MOSSE","MOTAD",
+      "MOTAR","MOTAS","MOTAT","MOTEL","MOTET","MOTIG","MOTIV","MOTOR","MOTSA","MOTSE","MOTTA","MOTTO","MUCKA","MUDDA","MUFFA",
+      "MUFTI","MUGGA","MULEN","MULET","MULLA","MULNA","MUMIE","MUMLA","MUMMA","MUMSA","MUNKA","MUNTA","MUPPA","MURAD","MURAR",
+      "MURAS","MURAT","MUREN","MURRA","MURRE","MUSEN","MUSER","MUSIG","MUSIK","MUSTA","MUTAD","MUTAN","MUTAR","MUTAS","MUTOR",
+      "MUTTA","MUZAK","MYCEL","MYGGA","MYGLA","MYLLA","MYNNA","MYNTA","MYOPI","MYRAN","MYRAR","MYREN","MYRRA","MYROR","MYSAR",
+      "MYSEN","MYSER","MYSIG","MYSKA","MYSKO","MYSTA","MYSTE","MYTEN","MYTER","MÅGAR","MÅGEN","MÅLAD","MÅLAR","MÅLAS","MÅLAT",
+      "MÅLEN","MÅLET","MÅNAD","MÅNAN","MÅNAR","MÅNDE","MÅNEN","MÅNGA","MÅNGE","MÅNNE","MÅSAR","MÅSEN","MÅSTA","MÅSTE","MÅTTA",
+      "MÅTTE","MÅTTO","MÄKLA","MÄKTA","MÄLAR","MÄLDA","MÄLDE","MÄLER","MÄLTA","MÄNGA","MÄNGD","MÄRKA","MÄRKE","MÄRKS","MÄRKT",
+      "MÄRLA","MÄRRA","MÄSKA","MÄSSA","MÄTAR","MÄTAS","MÄTER","MÄTTA","MÄTTE","MÖBEL","MÖDAD","MÖDAN","MÖDAR","MÖDOR","MÖGEL",
+      "MÖGLA","MÖLJA","MÖNJA","MÖRAD","MÖRAR","MÖRJA","MÖRKA","MÖRKT","MÖRNA","MÖRTA","MÖSSA","MÖTAS","MÖTEN","MÖTER","MÖTES",
+      "MÖTET","MÖTTA","MÖTTE","NACKA","NACKE","NADIR","NAFSA","NAGEL","NAGGA","NAGLA","NAIVA","NAIVT","NAKEN","NAKET","NAKNA",
+      "NALLA","NALLE","NAMNA","NAMNE","NAPPA","NARIG","NARRA","NARRI","NASAL","NASAR","NASSE","NATIV","NATTA","NATUR","NAVAL",
+      "NAVAR","NAVEL","NAVEN","NAVET","NAVLA","NEDAN","NEDER","NEDOM","NEDRE","NEDÅT","NEKAD","NEKAR","NEKAS","NEKAT","NEONS",
+      "NEROM","NERÅT","NESAN","NETTO","NEXUS","NICKA","NIDSK","NIECA","NIGER","NIGIT","NIKAB","NINJA","NIPIG","NIPPA","NISCH",
+      "NISSA","NISSE","NITAD","NITAR","NITEN","NITER","NITID","NITTA","NJUGG","NJURA","NJURE","NJUTA","NOBBA","NOBEL","NOBLA",
+      "NOCKA","NODEN","NODER","NOJAN","NOJAR","NOJIG","NOJSA","NOLLA","NOMAD","NOPPA","NORDA","NORGE","NORMA","NORNA","NORPA",
+      "NORRA","NORSK","NOSAD","NOSAR","NOSEN","NOSIG","NOTAN","NOTAR","NOTAT","NOTEN","NOTER","NOTIS","NOTOR","NOVAN","NOVIS",
+      "NOVOR","NUBBA","NUBBE","NUCKA","NUDDA","NUDEL","NUETS","NUMRO","NUNNA","NUTID","NYANS","NYCKA","NYHET","NYKÄR","NYLIG",
+      "NYLON","NYMFA","NYNNA","NYORD","NYPAN","NYPAR","NYPAS","NYPEN","NYPER","NYPON","NYPTA","NYPTE","NYRIK","NYSAR","NYSER",
+      "NYSNÖ","NYSTA","NYSTE","NYTID","NYTTA","NYVAL","NÅBAR","NÅDAD","NÅDAN","NÅDAR","NÅDDE","NÅDEN","NÅDIG","NÅGON","NÅGOT",
+      "NÅGRA","NÅLAD","NÅLAR","NÅLEN","NÅVÄL","NÄBBA","NÄCKA","NÄMEN","NÄMNA","NÄMND","NÄMNS","NÄMNT","NÄPEN","NÄPET","NÄPNA",
+      "NÄPPA","NÄPPE","NÄPST","NÄRAD","NÄRAR","NÄRAS","NÄRDA","NÄRDE","NÄRMA","NÄSAN","NÄSAR","NÄSEN","NÄSET","NÄSOR","NÄSTA",
+      "NÄSTE","NÄTAD","NÄTAR","NÄTEN","NÄTET","NÄTTA","NÄTTE","NÄVAR","NÄVEN","NÄVER","NÖDAD","NÖDAN","NÖDAR","NÖDEN","NÖDGA",
+      "NÖDIG","NÖDÅR","NÖJAS","NÖJDA","NÖJDE","NÖJEN","NÖJER","NÖJES","NÖJET","NÖLAR","NÖRDA","NÖTAD","NÖTAR","NÖTAS","NÖTEN",
+      "NÖTER","NÖTET","NÖTIG","NÖTTA","NÖTTE","OANAD","OASEN","OASER","OBEDD","OBLAT","OBLIK","OBLYG","OBOEN","OBOER","OBYGD",
+      "OBÖJD","OCEAN","OCKRA","OCKSÅ","ODJUR","ODLAD","ODLAR","ODLAS","ODLAT","ODRYG","ODYGD","ODÅGA","ODÖMD","ODÖPT","ODÖRN",
+      "ODÖRT","OENIG","OENSE","OFFER","OFFRA","OFLAX","OFRID","OFÄRD","OFÄRG","OFÖDD","OGAGN","OGIFT","OGILL","OGINA","OGINT",
+      "OGRÄS","OHEJD","OHYRA","OHÄGN","OHÖRD","OHÖRT","OJUST","OJÄMN","OKAPI","OKEJA","OKLAR","OKLOK","OKOKT","OKTAN","OKTAV",
+      "OKYSK","OKÄND","OKÄNT","OLAGA","OLATS","OLIKA","OLIKE","OLIKT","OLJAD","OLJAN","OLJAR","OLJAS","OLJIG","OLJOR","OLJUD",
+      "OLUST","OLVON","OLÄKT","OLÄND","OLÄRD","OLÄST","OLÖST","OMAKA","OMBAD","OMBAR","OMBER","OMBUD","OMEGA","OMGAV","OMGER",
+      "OMGES","OMGÅR","OMGÅS","OMGÖR","OMILD","OMKOM","OMLÖP","OMRÖR","OMSER","OMSES","OMSLÅ","OMSTÅ","OMSÅG","OMTAG","OMTAL",
+      "OMTAR","OMVAL","OMVÄG","OMÄTT","ONKEL","ONÅDD","ONÖDA","OPAKA","OPAKT","OPERA","OPIAT","OPIUM","OPTIK","ORAKA","ORALA",
+      "ORALT","ORDAD","ORDAR","ORDAS","ORDAT","ORDEN","ORDER","ORDET","ORDNA","OREDA","ORENA","ORENT","ORGAN","ORGEL","ORGIE",
+      "ORIGO","ORKAD","ORKAN","ORKAR","ORKAS","ORKAT","ORKEN","ORLOV","ORMAD","ORMAR","ORMBO","ORMEN","ORNAT","OROAD","OROAN",
+      "OROAR","OROAS","OROAT","ORONS","ORRAR","ORREN","ORSAK","ORTEN","ORTER","ORÄDD","ORÄTT","ORÖRD","ORÖRT","OSADE","OSAGD",
+      "OSAGT","OSAMS","OSANN","OSANT","OSEDD","OSETT","OSIGA","OSIGT","OSKÖN","OSMAK","OSMOS","OSOND","OSSED","OSTAR","OSTEN",
+      "OSTIG","OSUND","OSUNT","OSYRA","OSÅDD","OSÅLD","OSÅLT","OSÄLL","OSÄND","OSÖKT","OTACK","OTAKT","OTALT","OTIUM","OTRON",
+      "OTTAN","OTTER","OTUKT","OTURN","OTYDA","OTÄCK","OTÄMD","OTÄMT","OTÄTA","OTÄTT","OUTAD","OUTAR","OVANA","OVANE","OVANT",
+      "OVETT","OVIGA","OVIGD","OVIGT","OVISA","OVISS","OVIST","OVÄLD","OVÄNT","OVÄRD","OVÄRN","OVÄXT","OXBÄR","OXHUD","OXÖGA",
+      "OZONS","OÄDEL","OÄKTA","OÄVEN","OÖVAD","PACKA","PACKE","PADDA","PADEL","PAGOD","PAJAD","PAJAR","PAJAS","PAJEN","PAJER",
+      "PAJKA","PAKET","PALAR","PALEN","PALLA","PALMA","PALTA","PAMPA","PANDA","PANEL","PANGA","PANIK","PANKA","PANKO","PANNA",
+      "PANTA","PAPPA","PARAD","PARAR","PARAS","PARAT","PAREN","PARET","PARIA","PARIG","PARIS","PARKA","PARKS","PARTI","PARTY",
+      "PASHA","PASSA","PASTA","PATEN","PATER","PATOS","PATTA","PAUKA","PAUSA","PAXAD","PAXAR","PEAKA","PEDAL","PEGEL","PEJLA",
+      "PEKAD","PEKAR","PEKAS","PEKAT","PELAR","PELLE","PENAL","PENIS","PENNA","PENNE","PENNY","PEPPA","PERMA","PERUK","PESOS",
+      "PESTA","PESTO","PETAD","PETAR","PETAS","PETAT","PETIG","PETIT","PIANO","PICKA","PIFFA","PIGAN","PIGGA","PIGGT","PIGNA",
+      "PIGOR","PIKAD","PIKAN","PIKAR","PIKEN","PIKER","PILAD","PILAR","PILEN","PILKA","PILLA","PILOT","PILSK","PIMPA","PINAD",
+      "PINAN","PINAR","PINAS","PINAT","PINGA","PINJE","PINKA","PINNA","PINNE","PINOR","PINTA","PINTO","PIPAD","PIPAN","PIPAR",
+      "PIPAS","PIPEN","PIPER","PIPIG","PIPOR","PIPPA","PIPPI","PIPSA","PIRAR","PIRAT","PIREN","PIRER","PIRIG","PIRKA","PIROG",
+      "PIRRA","PIRUM","PISKA","PISSA","PISTA","PITCH","PITTA","PIVOT","PIXEL","PIXLA","PIZZA","PJATT","PJOSK","PJUNK","PJÅSK",
+      "PJÄSA","PJÄXA","PLACK","PLAGE","PLAGG","PLANA","PLANK","PLANS","PLANT","PLASK","PLAST","PLATA","PLATS","PLATT","PLATÅ",
+      "PLAYA","PLEBS","PLIGG","PLIKT","PLING","PLINK","PLINT","PLIRA","PLITA","PLOCK","PLOGA","PLOJA","PLOMB","PLOPP","PLOTA",
+      "PLOTT","PLUGG","PLUMP","PLUMS","PLURA","PLURR","PLUSS","PLUTA","PLUTT","PLÅGA","PLÅNA","PLÅTA","PLÄGA","PLÄTT","PLÖJA",
+      "PLÖJD","PLÖJT","POCKA","PODDA","POEMA","POESI","POETA","POJKE","POKAL","POKAR","POKEN","POKER","POLAK","POLAR","POLEN",
+      "POLER","POLIO","POLIS","POLKA","POLLA","POLSK","POLYP","POLÄR","POMPA","PONNY","POOLS","POPPA","POREN","PORER","PORIG",
+      "PORLA","PORRA","PORTA","PORTO","POSEN","POSER","POSTA","POSÖR","POTAT","POTIS","POTTA","POUND","POÄNG","PRACK","PRADA",
+      "PRAGA","PRAKT","PRAOA","PRATA","PREJA","PREMI","PRENT","PRESS","PRICK","PRIMA","PRIME","PRIMO","PRINS","PRINT","PRION",
+      "PRIOR","PRISA","PROGG","PROMO","PROPP","PROPS","PROSA","PROST","PROVA","PRUNK","PRUST","PRUTA","PRUTT","PRYDA","PRYDD",
+      "PRYDS","PRYLA","PRYTT","PRÅLA","PRÅMA","PRÅNG","PRÄNT","PRÄST","PRÖJS","PRÖVA","PSALM","PSYKA","PSYKE","PSYKO","PUBAR",
+      "PUBEN","PUCKA","PUCKO","PUDEL","PUDER","PUDLA","PUDRA","PUFFA","PUKAN","PUKOR","PULAR","PULKA","PULLA","PULPA","PULSA",
+      "PULTA","PUMAN","PUMOR","PUMPA","PUMPS","PUNCH","PUNGA","PUNKA","PUNKT","PUNSA","PUPPA","PUREN","PURJO","PURKA","PURRA",
+      "PUSHA","PUSSA","PUSTA","PUTAD","PUTAR","PUTIG","PUTSA","PUTTA","PUTTE","PYGMÉ","PYLON","PYNTA","PYREN","PYRET","PYSAR",
+      "PYSEN","PYSER","PYSTA","PYSTE","PYTON","PYTSA","PYTTA","PYTTE","PÅBRÅ","PÅBUD","PÅDRA","PÅFÖR","PÅGÅR","PÅGÅS","PÅKÖP",
+      "PÅLAG","PÅLAN","PÅLAR","PÅLEN","PÅLÖP","PÅMIN","PÅPEK","PÅSAN","PÅSAR","PÅSEN","PÅSKA","PÅSLÅ","PÅSTÅ","PÅSYN","PÅSÅG",
+      "PÅTAG","PÅTAL","PÅTAR","PÅTÅR","PÅVÄG","PÄLSA","PÄRLA","PÄRMA","PÄRON","PÄRTA","PÖBEL","PÖLAR","PÖLEN","PÖLSA","PÖLSE",
+      "PÖMSA","PÖSAR","PÖSER","PÖSIG","PÖSTA","PÖSTE","QUARK","QUASI","QUEEN","QUEER","QUILT","QUOTA","QUOTE","RABBI","RACER",
+      "RACKA","RADAD","RADAR","RADAS","RADAT","RADDA","RADEN","RADER","RADIE","RADIO","RADIX","RADON","RAFFA","RAFSA","RAGGA",
+      "RAGLA","RAIDA","RAKAD","RAKAR","RAKAS","RAKAT","RAKEN","RAKET","RAKNA","RALLA","RALLY","RAMAD","RAMAR","RAMAS","RAMAT",
+      "RAMEN","RAMER","RAMLA","RAMMA","RAMPA","RAMSA","RANCH","RANDA","RANGA","RANKA","RANNA","RANTA","RAPAD","RAPAR","RAPAS",
+      "RAPAT","RAPEN","RAPET","RAPID","RAPPA","RAPPE","RASAD","RASAR","RASAS","RASAT","RASEN","RASER","RASET","RASKA","RASPA",
+      "RASTA","RATAD","RATAR","RATAS","RATTA","RAUKA","RAVEN","RAVER","RAVIN","RAYON","REBUS","REDAD","REDAN","REDAR","REDAS",
+      "REDDA","REDDE","REDEN","REDER","REDIG","REELA","REELT","REFUG","REGAL","REGEL","REGEN","REGIM","REGIN","REGLA","REGNA",
+      "REHAB","REJÄL","REKAD","REKAR","REKEL","REKYL","RELIK","RELÄN","RELÄR","RELÄT","REMIS","REMMA","REMSA","RENAD","RENAR",
+      "RENAS","RENAT","RENEN","RENET","RENKO","RENSA","REPAD","REPAN","REPAR","REPAS","REPAT","REPEN","REPET","REPIG","REPOR",
+      "REPSA","RESAN","RESAR","RESAS","RESEN","RESER","RESOR","RESTA","RESTE","RESÅR","RETAD","RETAR","RETAS","RETAT","RETRO",
+      "RETTA","RETUR","REUMA","REVAN","REVAR","REVEL","REVEN","REVER","REVET","REVIG","REVIR","REVOR","REVYN","RIBBA","RICIN",
+      "RICKA","RIDAS","RIDER","RIDIT","RIDNA","RIDÅN","RIDÅR","RIFFA","RIFTA","RIGEL","RIGGA","RIGID","RIGLA","RIKAR","RIKEN",
+      "RIKES","RIKET","RIKTA","RILLA","RIMMA","RIMPA","RINDA","RINGA","RINGD","RINGT","RINKA","RINNA","RIPAN","RIPOR","RISAD",
+      "RISAR","RISEN","RISET","RISIG","RISKA","RISPA","RISTA","RITAD","RITAR","RITAS","RITAT","RITEN","RITER","RITET","RITSA",
+      "RITTA","RIVAL","RIVAS","RIVEN","RIVER","RIVET","RIVIG","RIVIT","RIVNA","ROADE","ROARE","ROBEN","ROBER","ROBIN","ROBOT",
+      "ROCKA","RODAD","RODAR","RODDA","RODDE","RODEL","RODEN","RODER","RODNA","ROFFA","ROGEN","ROING","ROKAD","ROLIG","ROLLA",
+      "ROLLE","ROMAN","ROMAR","ROMEN","ROMER","ROMSK","RONDA","RONDO","ROPAD","ROPAR","ROPAS","ROPAT","ROPEN","ROPET","ROSAD",
+      "ROSAN","ROSAR","ROSAS","ROSAT","ROSEN","ROSET","ROSIG","ROSOR","ROSTA","ROTAD","ROTAN","ROTAR","ROTAS","ROTAT","ROTEL",
+      "ROTEN","ROTER","ROTET","ROTIG","ROTOR","ROTTA","ROUGE","ROUGH","ROUND","ROUTA","ROUTE","ROVAR","ROVEN","ROVET","ROYAL",
+      "RUBBA","RUBEL","RUBIN","RUCKA","RUDAN","RUDIS","RUDOR","RUFFA","RUFSA","RUGBY","RUGGA","RUGGE","RUGIG","RUKAN","RUKOR",
+      "RULLA","RULLE","RULTA","RUMBA","RUMLA","RUMMA","RUMPA","RUNAN","RUNDA","RUNDE","RUNDT","RUNGA","RUNKA","RUNNA","RUNOR",
+      "RUNTA","RUPIE","RUPPA","RURAL","RUSAD","RUSAR","RUSAS","RUSAT","RUSCH","RUSEN","RUSET","RUSHA","RUSIG","RUSKA","RUSPA",
+      "RUSSA","RUSTA","RUTAD","RUTAN","RUTAR","RUTAS","RUTAT","RUTEN","RUTER","RUTIG","RUTIN","RUTIT","RUTOR","RUTTA","RUVAD",
+      "RUVAR","RUVAS","RUVAT","RYCKA","RYCKS","RYCKT","RYGGA","RYKAR","RYKEN","RYKER","RYKTA","RYKTE","RYMMA","RYMDA","RYMDE",
+      "RYMME","RYNKA","RYSAR","RYSCH","RYSEN","RYSER","RYSKA","RYSKT","RYSSA","RYSTA","RYSTE","RYTAR","RYTER","RYTIT","RYTMA",
+      "RÅARE","RÅAST","RÅBAR","RÅBOK","RÅDAD","RÅDAN","RÅDAR","RÅDDA","RÅDDE","RÅDEN","RÅDER","RÅDET","RÅDGE","RÅDIG","RÅDOM",
+      "RÅGAR","RÅGEN","RÅGET","RÅGGA","RÅHET","RÅKAD","RÅKAN","RÅKAR","RÅKAS","RÅKAT","RÅKEN","RÅKOR","RÅMAD","RÅMAR","RÅNAD",
+      "RÅNAR","RÅNAS","RÅNAT","RÅNEN","RÅNET","RÅRIS","RÅSAR","RÅSEN","RÅTTA","RÄCKA","RÄCKE","RÄCKS","RÄCKT","RÄDDA","RÄDDE",
+      "RÄFSA","RÄKAN","RÄKEL","RÄKNA","RÄKOR","RÄLEN","RÄLSA","RÄMMA","RÄMNA","RÄNKA","RÄNNA","RÄNNE","RÄNSA","RÄNTA","RÄPPA",
+      "RÄSON","RÄTTA","RÄTTE","RÄVAR","RÄVEN","RÄVIG","RÖDAD","RÖDAN","RÖDAR","RÖDEN","RÖDJA","RÖJAS","RÖJDA","RÖJDE","RÖJER",
+      "RÖKAD","RÖKAR","RÖKAS","RÖKEN","RÖKER","RÖKIG","RÖKTA","RÖKTE","RÖLAD","RÖLAR","RÖNEN","RÖNET","RÖNNA","RÖRAD","RÖRAN",
+      "RÖRAR","RÖRAS","RÖRDA","RÖRDE","RÖREN","RÖRER","RÖRET","RÖRIG","RÖROR","RÖSAR","RÖSEN","RÖSET","RÖSTA","RÖSTE","RÖTAD",
+      "RÖTAN","RÖTAR","RÖTAS","RÖTAT","RÖTMA","RÖVAD","RÖVAR","RÖVAS","RÖVAT","RÖVEN","RÖVIG","SABBA","SABEL","SABLA","SACKA",
+      "SADEL","SADLA","SAFIR","SAFTA","SAGAN","SAGDA","SAGDE","SAGEN","SAGOR","SAJNA","SAJTA","SAKAD","SAKAR","SAKEN","SAKER",
+      "SAKNA","SAKRA","SAKTA","SALAD","SALAR","SALDO","SALEN","SALIG","SALIV","SALLA","SALLY","SALON","SALPA","SALSA","SALTA",
+      "SALTO","SALUT","SALVA","SAMBA","SAMBO","SAMEN","SAMER","SAMKA","SAMLA","SAMMA","SAMME","SAMSA","SANDA","SANKA","SANKT",
+      "SANNA","SANNE","SANSA","SARGA","SARIN","SARTA","SATAN","SATIN","SATIR","SATSA","SATTA","SATTE","SATYR","SAUNA","SAUTE",
+      "SAVAN","SAVAR","SAVAS","SAVEN","SAVIG","SAXAD","SAXAR","SAXAS","SAXAT","SAXEN","SCARF","SCENA","SCHAS","SCOOP","SCORE",
+      "SCOUT","SCRUB","SEANS","SEBRA","SEDAN","SEDEL","SEDEN","SEDER","SEDIG","SEDLA","SEDUM","SEGAR","SEGEL","SEGEN","SEGER",
+      "SEGLA","SEGNA","SEGRA","SEJDA","SEJEN","SEKEL","SEKTA","SELAN","SELAR","SELEN","SELOT","SELOR","SEMLA","SENAN","SENAP",
+      "SENAR","SENAT","SENEN","SENIG","SENIL","SENNA","SENOR","SENSA","SENTA","SEPIA","SERAF","SERBA","SEREN","SERGE","SERIE",
+      "SERUM","SERVA","SERVE","SESAM","SESSA","SETEN","SETET","SEXAN","SEXAR","SEXEN","SEXET","SEXIG","SEXOR","SEXTI","SFINX",
+      "SFÄRA","SHAKE","SHAWL","SHEJK","SHIRT","SHOOT","SHOPA","SHORT","SHOVA","SHOWA","SHUNT","SIADE","SIARE","SICKA","SIDAN",
+      "SIDEN","SIDER","SIDOR","SIENA","SIFON","SIGEL","SIGMA","SIGNA","SIKAR","SIKEN","SIKTA","SIKTE","SILAD","SILAR","SILAS",
+      "SILAT","SILEN","SILKE","SILLA","SILON","SILOR","SILUR","SIMMA","SIMPA","SIMSA","SINAD","SINAR","SINAT","SINKA","SINNA",
+      "SINNE","SINOM","SINTA","SINUS","SIOUX","SIPPA","SIRAD","SIRAP","SIRAR","SIRAS","SIRAT","SIREN","SIRPA","SIRRA","SISAL",
+      "SISKA","SISTA","SISTE","SITAR","SITSA","SITTA","SITUP","SJALA","SJAPP","SJASA","SJUAN","SJUDA","SJUKA","SJUKE","SJUKT",
+      "SJUNG","SJUNK","SJUOR","SJÅAR","SJÅET","SJÅPA","SJÄLA","SJÄLV","SJÖAR","SJÖBO","SJÖIS","SJÖKO","SJÖNG","SJÖNK","SKABB",
+      "SKACK","SKADA","SKAFT","SKAKA","SKALA","SKALD","SKALK","SKALL","SKALM","SKALP","SKALT","SKALV","SKAMA","SKANK","SKANS",
+      "SKAPA","SKARA","SKARE","SKARN","SKARP","SKARV","SKATA","SKATE","SKATT","SKAVA","SKAVD","SKAVT","SKEDA","SKEDE","SKEET",
+      "SKEJA","SKELA","SKENA","SKEPA","SKEPP","SKEVA","SKEVT","SKICK","SKIDA","SKIFT","SKIKT","SKILD","SKILJ","SKILT","SKINA",
+      "SKINK","SKINN","SKIPA","SKIRA","SKIRT","SKISS","SKITA","SKIVA","SKJUL","SKJUT","SKOCK","SKODA","SKOJA","SKOLA","SKOLK",
+      "SKOLL","SKOLT","SKONA","SKOPA","SKORA","SKORV","SKOTA","SKOTT","SKOVA","SKRAJ","SKRAL","SKRAP","SKRED","SKREV","SKRIA",
+      "SKRID","SKRIK","SKRIN","SKRIT","SKROT","SKROV","SKRUB","SKRUD","SKRUV","SKRYM","SKRYT","SKRÅA","SKRÅL","SKRÅN","SKRÄM",
+      "SKRÄN","SKRÄP","SKUBB","SKULA","SKULD","SKULE","SKULL","SKULT","SKUMA","SKUMP","SKUMT","SKUNK","SKURA","SKURK","SKURV",
+      "SKUTA","SKUTT","SKVAL","SKYAR","SKYDD","SKYEN","SKYGG","SKYGD","SKYIG","SKYLA","SKYLD","SKYLL","SKYLT","SKYMA","SKYMD",
+      "SKYMT","SKYTT","SKÅDA","SKÅLA","SKÅLE","SKÅNK","SKÅPA","SKÅRA","SKÅTA","SKÄCK","SKÄGG","SKÄKT","SKÄLA","SKÄLD","SKÄLL",
+      "SKÄLM","SKÄLT","SKÄLV","SKÄMA","SKÄMD","SKÄMT","SKÄNK","SKÄRA","SKÄRM","SKÄRP","SKÄRV","SKÄVA","SKÄVT","SKÖKA","SKÖLD",
+      "SKÖLJ","SKÖNA","SKÖNE","SKÖNT","SKÖRA","SKÖRD","SKÖRT","SKÖTA","SKÖTE","SKÖTS","SKÖTT","SKÖVA","SLABB","SLACK","SLADD",
+      "SLAFS","SLAGA","SLAGG","SLAKA","SLAKT","SLAMA","SLAMP","SLAMS","SLANA","SLANG","SLANK","SLANT","SLAPA","SLAPP","SLARV",
+      "SLASA","SLASE","SLASK","SLATA","SLATT","SLAVA","SLAVE","SLEJD","SLEJF","SLEKE","SLEMA","SLEMT","SLEVA","SLICK","SLIDA",
+      "SLIGA","SLING","SLINK","SLINT","SLIPA","SLIPP","SLIPS","SLIRA","SLISK","SLITA","SLITS","SLOBB","SLOCK","SLODA","SLOGA",
+      "SLOKA","SLOPA","SLOPP","SLORK","SLOTT","SLUKA","SLUMP","SLUNA","SLUNG","SLUNK","SLUNT","SLUPA","SLURK","SLURP","SLUSK",
+      "SLUSS","SLUTA","SLUTT","SLYNA","SLÅEN","SLÅNA","SLÅNG","SLÅTT","SLÄCK","SLÄDE","SLÄGG","SLÄKT","SLÄMM","SLÄNG","SLÄNT",
+      "SLÄPA","SLÄPP","SLÄTA","SLÄTT","SLÖJA","SLÖJD","SLÖRA","SLÖSA","SMACK","SMALA","SMALT","SMART","SMASH","SMASK","SMATA",
+      "SMATT","SMEKA","SMEKT","SMETA","SMIDA","SMIDD","SMIDE","SMIDS","SMILA","SMINK","SMISK","SMITA","SMITT","SMOCK","SMOGA",
+      "SMOGG","SMOLA","SMOLK","SMORD","SMORT","SMULA","SMULT","SMURF","SMUTS","SMUTT","SMYGA","SMÅBY","SMÅLE","SMÅLO","SMÅTT",
+      "SMÄCK","SMÄDA","SMÄLL","SMÄLT","SMÄRT","SMÄTT","SMÖRA","SMÖRJ","SNABB","SNACK","SNAFS","SNAGG","SNAKA","SNAPP","SNAPS",
+      "SNARA","SNARK","SNART","SNASA","SNASK","SNAVA","SNEDA","SNEDD","SNEDT","SNESA","SNIBB","SNICK","SNIDA","SNIFF","SNIGA",
+      "SNIKA","SNILJ","SNILL","SNIPA","SNIPP","SNIPS","SNIRK","SNITT","SNIVA","SNOBB","SNODD","SNOKA","SNOPA","SNOPP","SNORA",
+      "SNORK","SNORR","SNORT","SNOTA","SNUBB","SNUDD","SNUFF","SNUGG","SNUPA","SNURA","SNURR","SNUSA","SNUSK","SNUTA","SNUTT",
+      "SNUVA","SNYFT","SNYGG","SNYTA","SNYTT","SNÅLA","SNÅLT","SNÅRA","SNÄCK","SNÄLL","SNÄPP","SNÄRA","SNÄRD","SNÄRJ","SNÄRP",
+      "SNÄRT","SNÄSA","SNÄST","SNÄVA","SNÄVT","SNÖAR","SNÖAT","SNÖBY","SNÖGA","SNÖIG","SNÖPA","SNÖPT","SNÖRA","SNÖRD","SNÖRE",
+      "SNÖRP","SNÖRT","SOARÉ","SOBEL","SOBER","SOBRA","SOCKA","SOCKE","SODAN","SOFFA","SOFIA","SOFTA","SOJAN","SOKNA","SOLAD",
+      "SOLAR","SOLAS","SOLAT","SOLEN","SOLID","SOLIG","SOLKA","SOLON","SOLOT","SOLVA","SOLÅR","SOMMA","SOMNA","SONAD","SONAR",
+      "SONAS","SONAT","SONDA","SONEN","SONOR","SOPAD","SOPAN","SOPAR","SOPAS","SOPAT","SOPEN","SOPIG","SOPOR","SOPPA","SORBA",
+      "SORGA","SORLA","SORPA","SORTA","SORTI","SOSSE","SOTAD","SOTAR","SOTAS","SOTAT","SOTEN","SOTET","SOTIG","SOTIS","SOULA",
+      "SOUND","SOVEL","SOVER","SOVIT","SOVLA","SOVRA","SPADA","SPADE","SPAKA","SPAKT","SPALT","SPANA","SPANG","SPANN","SPANT",
+      "SPARA","SPARK","SPARR","SPARV","SPASM","SPATA","SPATT","SPEAK","SPEED","SPEJA","SPELA","SPELT","SPENA","SPENE","SPETA",
+      "SPETS","SPEXA","SPICA","SPICK","SPIGA","SPIKA","SPILA","SPILL","SPILT","SPINA","SPINK","SPINN","SPION","SPIRA","SPISA",
+      "SPITS","SPJUT","SPOLA","SPOLE","SPONK","SPONT","SPORA","SPORD","SPORE","SPORT","SPOTT","SPRAK","SPRAY","SPRED","SPRET",
+      "SPRID","SPRIT","SPRUT","SPRÅK","SPRÖD","SPRÖT","SPURT","SPYAN","SPYDD","SPYOR","SPYTT","SPÅNA","SPÅNG","SPÅRA","SPÅTA",
+      "SPÄCK","SPÄDA","SPÄDD","SPÄKA","SPÄKT","SPÄND","SPÄNN","SPÄNT","SPÄRR","SPÄTT","SPÖAR","SPÖAT","SPÖEN","SPÖET","SPÖKA",
+      "SPÖKE","SPÖNA","STABB","STACK","STADD","STAGA","STAGG","STAKA","STAKE","STALL","STALP","STAMA","STAMP","STAMS","STANA",
+      "STAND","STANK","STANS","STAPA","STAPP","STARE","STARK","STARR","START","STASA","STASS","STATA","STATI","STATS","STATY",
+      "STAVA","STEAK","STEEP","STEGA","STEGE","STEKA","STEKT","STELA","STELT","STENA","STENT","STEPA","STEPP","STEVA","STIAN",
+      "STICK","STIFT","STIGA","STIGE","STILA","STILL","STILT","STIMA","STINA","STING","STINK","STINN","STINS","STIOR","STIPA",
+      "STIPP","STIRA","STIRR","STJÄL","STOCK","STODA","STOFF","STOFT","STOJA","STOKA","STOLA","STOLE","STOLP","STOLT","STOMA",
+      "STOMP","STONA","STOOL","STOPP","STORA","STORE","STORK","STORM","STORT","STORY","STOTA","STOTT","STOVA","STRAL","STRAM",
+      "STRAT","STRAX","STRET","STRID","STRIL","STRIP","STRIT","STROF","STROP","STRUL","STRUT","STRYK","STRYP","STRÅA","STRÅK",
+      "STRÅL","STRÅN","STRÅT","STRÄV","STRÖG","STRÖM","STRÖN","STRÖS","STUBB","STUCK","STUDS","STUFF","STUGA","STUKA","STUMP",
+      "STUND","STUNG","STUNK","STUNS","STUNT","STUPA","STURA","STURK","STURT","STUSS","STUTA","STUTS","STUVA","STYBB","STYCK",
+      "STYGG","STYGN","STYLA","STYLE","STYMP","STYNG","STYRA","STYRD","STYRE","STYRK","STYRT","STYVA","STYVT","STÅLA","STÅND",
+      "STÅNG","STÅNK","STÅTA","STÅTT","STÄDA","STÄKA","STÄLA","STÄLL","STÄMD","STÄMM","STÄMT","STÄND","STÄNG","STÄNK","STÄPP",
+      "STÄRA","STÄRK","STÄVA","STÖDA","STÖDD","STÖDJ","STÖKA","STÖLD","STÖNA","STÖPA","STÖPT","STÖRA","STÖRD","STÖRE","STÖRT",
+      "STÖTA","STÖTE","STÖTS","STÖTT","STÖVA","SUBBA","SUCKA","SUDDA","SUDLA","SUFFA","SUGAR","SUGAS","SUGEN","SUGER","SUGET",
+      "SUGGA","SUGIT","SUGNA","SUITA","SUITE","SUKTA","SULAD","SULAN","SULAR","SULAS","SULFA","SULKY","SULLA","SULOR","SULTA",
+      "SUMER","SUMAK","SUMMA","SUMPA","SUNDA","SUNDE","SUNDT","SUNGA","SUNNA","SUNNI","SUPAN","SUPAR","SUPAS","SUPEN","SUPER",
+      "SUPET","SUPIT","SUPNA","SUPPA","SUPRA","SURAD","SURAR","SURAS","SURAT","SUREN","SURFA","SURNA","SURRA","SURTA","SURVA",
+      "SUSAD","SUSAR","SUSAS","SUSAT","SUSEN","SUSET","SUSHI","SUSSA","SUTAR","SUTEN","SUTIT","SUTTA","SUTUR","SUVAR","SUVEN",
+      "SVABB","SVADA","SVAGA","SVAGT","SVAJA","SVALA","SVALE","SVALG","SVALL","SVALT","SVAMP","SVANA","SVANG","SVANK","SVANS",
+      "SVARA","SVARM","SVART","SVARV","SVASA","SVASS","SVEAR","SVEDA","SVEDD","SVEDE","SVEJS","SVEPA","SVEPE","SVEPT","SVETS",
+      "SVETT","SVIDA","SVIKA","SVIKT","SVINA","SVING","SVINN","SVINT","SVIRA","SVIRR","SVISS","SVITA","SVIVE","SVORD","SVORO",
+      "SVULA","SVULL","SVULT","SVUNG","SVURA","SVURE","SVÅGA","SVÅLA","SVÅRA","SVÅRT","SVÄLA","SVÄLG","SVÄLJ","SVÄLL","SVÄLT",
+      "SVÄNG","SVÄRA","SVÄRD","SVÄRM","SVÄRT","SVÄVA","SVÖPA","SWING","SYDAD","SYDAN","SYDAR","SYDDA","SYDDE","SYDEN","SYDON",
+      "SYDÅT","SYFTA","SYFTE","SYLAD","SYLAN","SYLAR","SYLAS","SYLEN","SYLFA","SYLTA","SYLVA","SYNAD","SYNAR","SYNAS","SYNAT",
+      "SYNDA","SYNEN","SYNER","SYNKA","SYNOD","SYNSK","SYNTA","SYNTE","SYPAD","SYPAN","SYPAR","SYRAD","SYRAN","SYRAR","SYRAS",
+      "SYRAT","SYREN","SYRET","SYRGA","SYRIA","SYRIG","SYROR","SYRRA","SYRSA","SYSAK","SYSKA","SYSSA","SYSTA","SYTER","SYTTA",
+      "SYTTE","SYTÅG","SÅBAR","SÅDAN","SÅDAT","SÅDDA","SÅDDE","SÅDÄR","SÅGAD","SÅGAR","SÅGAS","SÅGAT","SÅGEN","SÅHÄR","SÅING",
+      "SÅLAD","SÅLAR","SÅLDA","SÅLDE","SÅLLA","SÅNGA","SÅNÄR","SÅPAD","SÅPAN","SÅPAR","SÅPAS","SÅPAT","SÅPIG","SÅPOR","SÅRAD",
+      "SÅRAR","SÅRAS","SÅRAT","SÅREN","SÅRET","SÅRIG","SÅSAR","SÅSEN","SÅSER","SÅSIG","SÅSOM","SÅTAD","SÅTAR","SÅTEN","SÅTER",
+      "SÅTID","SÄCKA","SÄDAN","SÄDEN","SÄDER","SÄGAN","SÄGAS","SÄGEN","SÄGER","SÄGNA","SÄKAR","SÄKEN","SÄKER","SÄKRA","SÄLAD",
+      "SÄLAN","SÄLAR","SÄLEN","SÄLJA","SÄLJS","SÄLLA","SÄLLE","SÄLLT","SÄLTA","SÄMJA","SÄMKA","SÄMRE","SÄMST","SÄMÅL","SÄNDA",
+      "SÄNDE","SÄNDS","SÄNGA","SÄNKA","SÄNKE","SÄNKS","SÄNKT","SÄRBO","SÄRGA","SÄRJA","SÄRKA","SÄRLA","SÄRNA","SÄRTA","SÄTER",
+      "SÄTES","SÄTET","SÄTTA","SÄTTE","SÄTTS","SÄVEN","SÄVJA","SÖDER","SÖDRA","SÖKAD","SÖKAR","SÖKAS","SÖKEN","SÖKER","SÖKTA",
+      "SÖKTE","SÖLAD","SÖLAR","SÖLAS","SÖLAT","SÖLET","SÖLIG","SÖLJA","SÖMMA","SÖMNA","SÖMNS","SÖNDA","SÖNEN","SÖNER","SÖPAD",
+      "SÖPAN","SÖPAR","SÖPAS","SÖPEN","SÖPER","SÖPTA","SÖPTE","SÖRJA","SÖRJD","SÖRJT","SÖRPA","SÖTAD","SÖTAR","SÖTAS","SÖTAT",
+      "SÖTEN","SÖTMA","SÖTNA","SÖTSA","SÖVAD","SÖVAR","SÖVAS","SÖVDA","SÖVDE","SÖVER","TABBA","TABBE","TABLA","TABLÅ","TABUN",
+      "TABUR","TABUT","TACKA","TACON","TACOS","TADEL","TADLA","TAFFA","TAFSA","TAFTA","TAGAR","TAGAS","TAGEL","TAGEN","TAGER",
+      "TAGES","TAGET","TAGGA","TAGIT","TAGLA","TAGNA","TAIGA","TAJGA","TAJMA","TAJTA","TAJTS","TAKAD","TAKAR","TAKEN","TAKET",
+      "TAKTA","TAKÅS","TALAD","TALAN","TALAR","TALAS","TALAT","TALEN","TALET","TALGA","TALJA","TALKA","TALLA","TALMI","TALON",
+      "TAMAR","TAMBA","TAMEN","TAMIL","TAMPA","TAMSA","TANAD","TANAR","TANGA","TANGO","TANIG","TANKA","TANKE","TANNA","TANTA",
+      "TAPAD","TAPAR","TAPAS","TAPEN","TAPER","TAPET","TAPIR","TAPPA","TAPPT","TAPTO","TARAD","TARAR","TAREN","TARIF","TARKA",
+      "TARMA","TAROK","TAROT","TARRA","TARSA","TARTA","TARVA","TASAD","TASAR","TASEN","TASKA","TASSA","TASTA","TATAR","TATEN",
+      "TATER","TATIG","TATLA","TATTA","TAVEL","TAVLA","TAXAD","TAXAR","TAXAS","TAXEN","TAXER","TAXIN","TAXIS","TAXON","TEAMA",
+      "TEBAR","TEBOK","TEDDA","TEDDE","TEDDY","TEFAT","TEGEL","TEGEN","TEGER","TEGLA","TEHUS","TEISM","TEIST","TEJAD","TEJAR",
+      "TEJEN","TEJPA","TEKOK","TEKOP","TELAR","TELEN","TELEX","TELGE","TELJA","TELLA","TELNA","TEMAN","TEMAT","TEMPO","TENAR",
+      "TENEN","TENET","TENNA","TENNS","TENOR","TENTA","TEORB","TEORI","TEPAD","TEPAR","TEPEN","TEREN","TERMA","TERME","TERMO",
+      "TERNA","TERRA","TERRY","TERSA","TESED","TESEN","TESER","TESIL","TESLA","TESTA","TETAN","TETAR","TETAS","TETEN","TETIG",
+      "TETRA","TEXTA","THAIN","THAIS","THEME","THETA","TIARA","TIBET","TIBIA","TICKA","TIDAR","TIDEN","TIDER","TIDIG","TIDNA",
+      "TIDUR","TIDÅR","TIERA","TIERS","TIFON","TIFOS","TIGAR","TIGAS","TIGDE","TIGER","TIGGA","TIGIT","TIGHT","TIGNA","TIKAR",
+      "TIKEN","TILDE","TILJA","TILLA","TILLS","TILTA","TIMAD","TIMAR","TIMAT","TIMEN","TIMER","TIMID","TIMMA","TIMME","TIMRA",
+      "TINAD","TINAN","TINAR","TINAS","TINAT","TINDA","TINEN","TINGA","TINKA","TINNA","TINNE","TINOR","TINTA","TIORA","TIOÅR",
+      "TIPPA","TIPSA","TIRAD","TIRAR","TIREN","TISCH","TISPA","TISSA","TISTA","TITAN","TITEL","TITER","TITOR","TITTA","TJABB",
+      "TJACK","TJAFS","TJALK","TJALL","TJANG","TJATA","TJECK","TJENA","TJING","TJOCK","TJOGA","TJOLA","TJOAR","TJUGA","TJUGE",
+      "TJUGO","TJUGU","TJURA","TJUSA","TJUTA","TJUVA","TJÅLA","TJÅNA","TJÄCK","TJÄLA","TJÄLE","TJÄNA","TJÄRA","TJÄRN","TJÖTA",
+      "TOAST","TOBAK","TOBBA","TOCKA","TODDY","TOFTA","TOFUN","TOGAN","TOGOR","TOKAR","TOKEN","TOKIG","TOLAG","TOLFT","TOLKA",
+      "TOLLA","TOLVA","TOLVT","TOMAT","TOMEN","TOMMA","TOMME","TOMTA","TOMTE","TONAD","TONAL","TONAR","TONAS","TONAT","TONEM",
+      "TONEN","TONER","TONGA","TONIG","TONIK","TONKA","TONNA","TONUS","TONÅR","TOPAS","TOPKA","TOPPA","TOPSA","TORAN","TORAR",
+      "TORDA","TORDE","TOREN","TORGA","TORKA","TORNA","TORPA","TORRA","TORRE","TORRT","TORSO","TORTA","TORVA","TOSAD","TOSAR",
+      "TOSCA","TOSEN","TOSIG","TOSSA","TOSTA","TOTAL","TOTAN","TOTAR","TOTEM","TOTEN","TOTOR","TOTTA","TOUCH","TOURA","TOVAD",
+      "TOVAN","TOVAR","TOVAS","TOVAT","TOVEN","TOVIG","TOVOR","TOXIN","TRABB","TRACK","TRADA","TRADE","TRAGA","TRAGD","TRAGG",
+      "TRAJA","TRAKT","TRALA","TRALL","TRAMA","TRAMP","TRAMS","TRANA","TRANG","TRANK","TRANS","TRAPA","TRAPP","TRASA","TRASK",
+      "TRASS","TRAST","TRATA","TRATT","TRAVA","TRAVE","TREAN","TREEN","TREFA","TREMA","TREND","TREOR","TREPA","TRETA","TRETT",
+      "TREVA","TREÅR","TRIAD","TRIAL","TRIAS","TRICK","TRIGA","TRIKÅ","TRILL","TRIMA","TRIMM","TRIND","TRINT","TRIOD","TRION",
+      "TRIOR","TRIPA","TRIPP","TRIPS","TRISA","TRISS","TRIST","TRITA","TRITT","TRIVA","TRIVS","TRODD","TROFÉ","TROJA","TROKA",
+      "TROLL","TROMB","TRONA","TROND","TROPA","TROPP","TROSA","TROSS","TROTA","TROTS","TROTT","TRUCK","TRUGA","TRULA","TRULL",
+      "TRULS","TRUMA","TRUMF","TRUMP","TRUNA","TRUPP","TRUSA","TRUTA","TRYCK","TRYGA","TRYGG","TRYKA","TRYKT","TRYMA","TRYNA",
+      "TRYNE","TRYTA","TRÅDA","TRÅDD","TRÅGA","TRÅKA","TRÅLA","TRÅNA","TRÅNG","TRÅSA","TRÅTA","TRÄCK","TRÄDA","TRÄDD","TRÄDE",
+      "TRÄFF","TRÄGA","TRÄIG","TRÄLA","TRÄNA","TRÄND","TRÄNG","TRÄNS","TRÄPA","TRÄSK","TRÄTA","TRÄTT","TRÄVA","TRÖGA","TRÖGT",
+      "TRÖJA","TRÖKA","TRÖSK","TRÖST","TRÖTT","TUBAN","TUBAR","TUBBA","TUBEN","TUBER","TUBOR","TUCKA","TUDOR","TUFFA","TUFFT",
+      "TUFSA","TUFTA","TUGGA","TUKAN","TUKTA","TULAR","TULEN","TULLA","TULPA","TULTA","TUMBA","TUMLA","TUMMA","TUMME","TUMOR",
+      "TUMRA","TUMÖR","TUNAN","TUNAR","TUNGA","TUNGE","TUNGT","TUNIK","TUNKA","TUNNA","TUNOR","TUPAD","TUPAR","TUPEN","TUPPA",
+      "TURAD","TURAN","TURAR","TURAS","TURAT","TURBO","TUREN","TURER","TURIN","TURKA","TURNA","TURNE","TURNÉ","TUROR","TURPA",
+      "TURSA","TUSAN","TUSCH","TUSEN","TUSSA","TUTAD","TUTAN","TUTAR","TUTAS","TUTAT","TUTEN","TUTER","TUTIG","TUTOR","TUTSI",
+      "TUTTA","TUTTE","TUTTI","TUVAD","TUVAN","TUVAR","TUVAS","TUVIG","TUVOR","TVAGA","TVANG","TVARA","TVEKA","TVINA","TVING",
+      "TVINN","TVIST","TVÅAN","TVÅEN","TVÅGA","TVÅLA","TVÅNG","TVÅOR","TVÅÅR","TVÄRA","TVÄRS","TVÄRT","TVÄTT","TWEED","TWEEN",
+      "TWEET","TWILL","TWINA","TWIST","TYCKA","TYCKE","TYCKS","TYCKT","TYDAD","TYDAN","TYDAR","TYDAS","TYDDA","TYDDE","TYDER",
+      "TYFON","TYFUS","TYGAD","TYGAR","TYGAS","TYGAT","TYGEL","TYGEN","TYGET","TYGLA","TYKAD","TYKAR","TYKEN","TYKET","TYKNA",
+      "TYLAR","TYLEN","TYLLA","TYLTA","TYNAD","TYNAN","TYNAR","TYNAS","TYNAT","TYNGA","TYNGD","TYNGT","TYPAD","TYPAR","TYPAS",
+      "TYPAT","TYPEN","TYPER","TYPIG","TYRAN","TYREN","TYRKA","TYRMA","TYROL","TYSKA","TYSKE","TYSKT","TYSTA","TYSTE","TYTAD",
+      "TYTAR","TYTEN","TÅBAR","TÅBEN","TÅGAD","TÅGAR","TÅGAS","TÅGAT","TÅGEN","TÅGET","TÅGIG","TÅLAD","TÅLAR","TÅLAS","TÅLDA",
+      "TÅLDE","TÅLEN","TÅLER","TÅLIG","TÅLKA","TÅLNA","TÅNAD","TÅNAR","TÅNGA","TÅNGE","TÅPAR","TÅPEN","TÅPIG","TÅRAD","TÅRAN",
+      "TÅRAR","TÅRAS","TÅRAT","TÅREN","TÅRGA","TÅRIG","TÅRNA","TÅRTA","TÅSAR","TÅSEN","TÅSIG","TÅSKO","TÅTAR","TÅTEL","TÅTEN",
+      "TÅTLA","TÅVÄG","TÄCKA","TÄCKE","TÄCKS","TÄCKT","TÄDAN","TÄFTA","TÄGEN","TÄGER","TÄKTA","TÄLAD","TÄLAR","TÄLEN","TÄLJA",
+      "TÄLJD","TÄLJT","TÄLLA","TÄLTA","TÄMAD","TÄMAR","TÄMAS","TÄMDA","TÄMDE","TÄMER","TÄMJA","TÄMJD","TÄMJT","TÄNDA","TÄNDE",
+      "TÄNDS","TÄNGA","TÄNJA","TÄNJD","TÄNJT","TÄNKA","TÄNKS","TÄNKT","TÄPPA","TÄPPT","TÄRAD","TÄRAN","TÄRAR","TÄRAS","TÄRDA",
+      "TÄRDE","TÄREN","TÄRNA","TÄRTA","TÄTAD","TÄTAR","TÄTAS","TÄTAT","TÄTEN","TÄTNA","TÄVLA","TÖGAD","TÖGAR","TÖGEN","TÖJAD",
+      "TÖJAR","TÖJAS","TÖJDA","TÖJDE","TÖJER","TÖJNA","TÖLAD","TÖLAR","TÖLPA","TÖLTA","TÖMMA","TÖMDA","TÖMDE","TÖMME","TÖNAD",
+      "TÖNAR","TÖNEN","TÖNTA","TÖRAN","TÖRAS","TÖREN","TÖRER","TÖRNA","TÖRNE","TÖRST","TÖSAR","TÖSEN","TÖSIG","TÖSNÖ","TÖTAD",
+      "TÖTAR","TÖVAD","TÖVAR","TÖVEN","UDDAD","UDDAN","UDDAR","UDDEN","UDDIG","UDDOR","UFONA","UFOTS","UGGLA","UGNAR","UGNEN",
+      "UKASE","ULAND","ULKAD","ULKAR","ULKAS","ULKAT","ULKEN","ULLEN","ULLIG","ULLUS","ULMAR","ULMEN","ULTRA","ULVAR","ULVEN",
+      "UMAMI","UMBRA","UMEBO","UMGÅS","UNCAR","UNCEN","UNDAN","UNDER","UNDIN","UNDRA","UNDRE","UNGAR","UNGEN","UNGER","UNGMÖ",
+      "UNIKA","UNIKT","UNION","UNKEN","UNKET","UNKNA","UNNAD","UNNAR","UNNAS","UNNAT","UNSEN","UNSET","UPPGE","UPPGÅ","UPPNA",
+      "UPPNÅ","UPPOM","UPPSE","UPPTA","UPPÅT","URAKA","URANS","URBAN","URBAR","URDEL","URDUM","UREAN","UREMI","URFAR","URFÖD",
+      "URGOD","URHAV","URHEM","URINS","URKOK","URKOM","URLAD","URLAG","URLED","URMIN","URMOR","URNAN","URNOR","UROXE","URSAK",
+      "URTID","URTYP","URVAL","USANS","USARE","USAST","USCHA","USELA","USELT","USLIG","UTAND","UTARV","UTBAD","UTBAK","UTBAR",
+      "UTBER","UTBUD","UTBÄR","UTBÖD","UTDEL","UTDRA","UTDÖD","UTDÖM","UTEBO","UTEDO","UTFAR","UTFÅR","UTFÖR","UTGAV","UTGER",
+      "UTGES","UTGÅR","UTGÅS","UTGÖR","UTHUS","UTHYR","UTIKA","UTKIK","UTKOM","UTKÖP","UTKÖR","UTLED","UTLEJ","UTLÅN","UTLÅS",
+      "UTLÅT","UTLÄR","UTLÄS","UTLÖP","UTLÖS","UTMAN","UTMAT","UTMED","UTNÄM","UTOPI","UTPEK","UTRED","UTRES","UTROP","UTROT",
+      "UTRYM","UTRÅD","UTRÄT","UTRÖN","UTRÖR","UTSAG","UTSED","UTSER","UTSES","UTSET","UTSIK","UTSJÖ","UTSLÅ","UTSTÅ","UTSUG",
+      "UTSYN","UTSÅG","UTSÅL","UTSÄD","UTSÄG","UTSÖK","UTTAG","UTTAK","UTTAL","UTTAR","UTTID","UTTOG","UTTYD","UTTÅG","UTVAL",
+      "UTVÄG","UTÅKT","UTÅTA","UTÄGA","UTÄTA","UTÖKA","UTÖKT","UTÖSA","UTÖST","UTÖVA","UTÖVD","UTÖVT","UVARS","UVENS","UZBEK",
+      "VABBA","VACKA","VADAD","VADAN","VADAR","VADAS","VADAT","VADDÅ","VADEN","VADER","VADET","VADOR","VAFÖR","VAGAD","VAGAR",
+      "VAGEL","VAGEN","VAGGA","VAGIN","VAGNA","VAJAD","VAJAR","VAJAT","VAJER","VAKAD","VAKAN","VAKAR","VAKAS","VAKAT","VAKEN",
+      "VAKET","VAKNA","VAKOR","VAKTA","VALAD","VALAR","VALAS","VALDA","VALDE","VALEN","VALET","VALKA","VALLA","VALLE","VALMA",
+      "VALNA","VALPA","VALSA","VALTA","VALVA","VALÅR","VALÖR","VAMPA","VANAD","VANAN","VANAR","VANDA","VANDE","VANEN","VANGA",
+      "VANJA","VANKA","VANNA","VANOR","VANTA","VANTE","VAPEN","VAPNA","VAPOR","VAPPA","VARAD","VARAN","VARAR","VARAS","VARAT",
+      "VARAV","VARDA","VARDE","VAREN","VARER","VARET","VARGA","VARIA","VARIG","VARIT","VARJA","VARKA","VARMA","VARME","VARMT",
+      "VARNA","VAROM","VAROR","VARPA","VARPÅ","VARSA","VARSE","VARSK","VARUR","VARVA","VARÅT","VASAD","VASAR","VASEN","VASER",
+      "VASKA","VASSA","VASSE","VASST","VASTA","VATEN","VATET","VATTA","VAXAD","VAXAR","VAXAS","VAXAT","VAXEN","VAXET","VAXIG",
+      "VECKA","VEDEL","VEDEN","VEGAN","VEGAR","VEGEN","VEGER","VEJDE","VEKAD","VEKAR","VEKAS","VEKEN","VEKNA","VELAD","VELAR",
+      "VELAT","VELIG","VELUM","VELUR","VEMOD","VENAD","VENAR","VENEN","VENER","VENIA","VENUS","VERBA","VERKA","VERKT","VERMA",
+      "VERST","VERVA","VESEN","VESIR","VESPA","VESTA","VETAD","VETAN","VETAR","VETAS","VETAT","VETEN","VETER","VETET","VETON",
+      "VETOT","VETSA","VETTA","VETTE","VEVAD","VEVAR","VEVAS","VEVAT","VEVEN","VEVIG","VIBBA","VICKA","VIDAD","VIDAR","VIDAS",
+      "VIDAT","VIDEN","VIDEO","VIDET","VIDGA","VIDJA","VIDJE","VIDOM","VIDRE","VIDTA","VIFTA","VIGAD","VIGAR","VIGAS","VIGDA",
+      "VIGDE","VIGEN","VIGER","VIGGA","VIGNA","VIGÖR","VIKAD","VIKAR","VIKAS","VIKEN","VIKER","VIKET","VIKIG","VIKIT","VIKNA",
+      "VIKTA","VIKTE","VILAD","VILAN","VILAR","VILAS","VILAT","VILDA","VILDE","VILDT","VILEN","VILJA","VILJE","VILLA","VILLE",
+      "VILOR","VILSA","VILSE","VIMBA","VIMLA","VIMMA","VIMPA","VIMSA","VINAD","VINAR","VINAS","VINAT","VINDA","VINEN","VINER",
+      "VINET","VINGA","VINGE","VINKA","VINNA","VINNS","VINST","VINTA","VINYL","VINÅR","VIOLA","VIPPA","VIRAD","VIRAK","VIRAL",
+      "VIRAR","VIRAS","VIRAT","VIREN","VIRIG","VIRIL","VIRKA","VIRKE","VIRRA","VIRUS","VISAD","VISAN","VISAR","VISAS","VISAT",
+      "VISEN","VISER","VISET","VISIR","VISIT","VISKA","VISNA","VISOR","VISPA","VISSA","VISSE","VISSO","VISST","VISTA","VISUM",
+      "VITAD","VITAE","VITAL","VITAR","VITAS","VITAT","VITEN","VITET","VITIS","VITNA","VITSA","VITTA","VIVAL","VIVAN","VIVAR",
+      "VIVEN","VIVEL","VIVOR","VIVRE","VIVÖR","VOALL","VODKA","VOGEL","VOGUE","VOILA","VOILE","VOJAD","VOJAR","VOJAT","VOJNA",
+      "VOJTA","VOKAL","VOLMA","VOLTA","VOLYM","VOMBA","VOMER","VONDA","VONKA","VOREN","VORET","VORNA","VOTEN","VOTER","VOTUM",
+      "VOVVE","VRAKA","VRANG","VREDA","VREDE","VRENA","VRENS","VRESA","VRETA","VRIDA","VRIDS","VRIST","VRÅLA","VRÅNA","VRÅNG",
+      "VRÄKA","VRÄKS","VRÄKT","VRÄNG","VULAD","VULAR","VULGO","VULKA","VULST","VULVA","VUNNA","VUNNE","VURMA","VURPA","VURST",
+      "VUXEN","VUXET","VUXIT","VUXNA","VYERN","VYERS","VYSSA","VÅDAD","VÅDAN","VÅDAR","VÅDOR","VÅGAD","VÅGAN","VÅGAR","VÅGAS",
+      "VÅGAT","VÅGEN","VÅGIG","VÅGOR","VÅLAD","VÅLAR","VÅLDA","VÅLDE","VÅLEN","VÅLLA","VÅLMA","VÅNAD","VÅNAN","VÅNAR","VÅNDA",
+      "VÅNEN","VÅNGA","VÅNNA","VÅPAD","VÅPAR","VÅPEN","VÅPIG","VÅRAD","VÅRAN","VÅRAR","VÅRAS","VÅRAT","VÅRDA","VÅREN","VÅRIG",
+      "VÅRMA","VÅRNA","VÅRTA","VÅRÅR","VÅTAD","VÅTAR","VÅTEN","VÅTNA","VÄCKA","VÄCKS","VÄCKT","VÄDAD","VÄDAN","VÄDAR","VÄDAS",
+      "VÄDER","VÄDJA","VÄDRA","VÄFAD","VÄFAR","VÄGAD","VÄGAR","VÄGAS","VÄGDA","VÄGDE","VÄGEN","VÄGER","VÄGGA","VÄGRA","VÄJAD",
+      "VÄJAR","VÄJAS","VÄJDA","VÄJDE","VÄJER","VÄKTA","VÄLAD","VÄLAN","VÄLAR","VÄLDA","VÄLDE","VÄLEN","VÄLJA","VÄLJS","VÄLLA",
+      "VÄLLE","VÄLLT","VÄLMA","VÄLSA","VÄLSK","VÄLTA","VÄLTE","VÄLVA","VÄLVD","VÄLVT","VÄMJA","VÄMJS","VÄNDA","VÄNDE","VÄNDS",
+      "VÄNEN","VÄNER","VÄNGA","VÄNJA","VÄNJD","VÄNJT","VÄNNA","VÄNNE","VÄNTA","VÄPNA","VÄRAD","VÄRAR","VÄRDA","VÄRDE","VÄREN",
+      "VÄRFT","VÄRJA","VÄRJD","VÄRJT","VÄRKA","VÄRKS","VÄRKT","VÄRLD","VÄRMA","VÄRMD","VÄRME","VÄRMT","VÄRNA","VÄRPA","VÄRPT",
+      "VÄRRE","VÄRST","VÄRVA","VÄSAD","VÄSAR","VÄSAS","VÄSEN","VÄSER","VÄSKA","VÄSNA","VÄSSA","VÄSTA","VÄSTE","VÄTAD","VÄTAN",
+      "VÄTAR","VÄTAS","VÄTAT","VÄTEN","VÄTER","VÄTES","VÄTET","VÄTTA","VÄTTE","VÄVAD","VÄVAR","VÄVAS","VÄVDA","VÄVDE","VÄVEN",
+      "VÄVER","VÄVNA","VÄXAD","VÄXAR","VÄXAS","VÄXEL","VÄXEN","VÄXER","VÄXLA","VÄXTA","VÄXTE","VÖLVA","VÖRTA","WAFER","WAGON",
+      "WALTZ","WATCH","WATER","WATTS","WEBER","WHARF","WHEAT","WHEEL","WHERE","WHICH","WHILE","WHINE","WHIRL","WHISK","WHITE",
+      "WHOLE","WHOSE","WIDTH","WIKIN","WIKIS","WODKA","WOKAD","WOKAR","WOKAS","WOKAT","WOMAN","WOMEN","WORLD","WORRY","WORSE",
+      "WORST","WORTH","WOULD","WOUND","WOVEN","WRATH","WRECK","WRIST","WRITE","WRONG","WROTE","XEBEC","XENIA","XENON","XEROX",
+      "XHOSA","XYLAN","XYLEM","XYLIT","XYLOL","XYLOS","YACHT","YATZY","YLLEN","YLLET","YLLIG","YMPAD","YMPAR","YMPAS","YMPAT",
+      "YMPEN","YMPER","YMPET","YNGEL","YNGLA","YNGRE","YNGST","YNKAD","YNKAR","YNKAS","YNKAT","YNKEN","YNKET","YNKIG","YODEL",
+      "YOGAN","YOGAR","YOGEN","YOGIN","YOGIS","YPPAD","YPPAR","YPPAS","YPPAT","YPPEN","YPPER","YPPET","YPPIG","YRADE","YRANS",
+      "YRARE","YRAST","YRIGA","YRIGT","YRKAD","YRKAN","YRKAR","YRKAS","YRKAT","YRKEN","YRKES","YRKET","YRSEL","YRSNÖ","YSTAD",
+      "YSTAR","YSTAS","YSTAT","YSTEN","YSTER","YSTET","YSTNA","YSTRA","YTANS","YTARE","YTAST","YTBAD","YTBAR","YTBEN","YTBLÅ",
+      "YTDEL","YTIGA","YTIGT","YTORS","YTTRE","YUCCA","YVIGA","YVIGT","YXANS","YXARS","YXBÄR","YXEGG","YXENS","YXHUG","YXMAN",
+      "YXORS","ZAPPA","ZEBRA","ZELOT","ZENIT","ZEPPA","ZERON","ZEROR","ZETAN","ZETOR","ZIGGA","ZINKA","ZIRKA","ZITTA","ZLOTY",
+      "ZOMBI","ZONAD","ZONAL","ZONAR","ZONEN","ZONER","ZOOMA","ZORRO","ZULUN","ZULUR","ZUMBA","ZURRA","ZYGOT","ÅBÄKA","ÅBÄKE",
+      "ÅDARS","ÅDENS","ÅDERN","ÅDERS","ÅDRAD","ÅDRAN","ÅDRAR","ÅDRAS","ÅDRAT","ÅDRIG","ÅDROR","ÅDÖMA","ÅDÖMD","ÅDÖMT","ÅFÖRA",
+      "ÅFÖRD","ÅFÖRT","ÅGÅNG","ÅHÅGA","ÅHÖRA","ÅHÖRD","ÅHÖRT","ÅKARE","ÅKBAR","ÅKDON","ÅKENS","ÅKERN","ÅKERS","ÅKETS","ÅKRAR",
+      "ÅKTUR","ÅKVÄG","ÅLADE","ÅLARS","ÅLENS","ÅLIGA","ÅLIGG","ÅLIGT","ÅLNÄT","ÅLÅTA","ÅLÄGG","ÅMANA","ÅMARS","ÅMENS","ÅNGAD",
+      "ÅNGAN","ÅNGAR","ÅNGAS","ÅNGAT","ÅNGER","ÅNGES","ÅNGIG","ÅNGOR","ÅNGRA","ÅNGST","ÅRANS","ÅRARS","ÅRDER","ÅRENS","ÅRETS",
+      "ÅRIGA","ÅRIGT","ÅRING","ÅRLIG","ÅRLÖN","ÅRORS","ÅRPAR","ÅRSTA","ÅRTAG","ÅRTAL","ÅRTID","ÅRTIO","ÅRVIS","ÅSAGT","ÅSATT",
+      "ÅSEDD","ÅSETT","ÅSIDO","ÅSIKT","ÅSKAD","ÅSKAN","ÅSKAR","ÅSKAS","ÅSKAT","ÅSKBY","ÅSKIG","ÅSKOR","ÅSLAG","ÅSLÅR","ÅSLÅS",
+      "ÅSNAN","ÅSNOR","ÅSTAD","ÅSYNA","ÅSÄTT","ÅTAGA","ÅTAGS","ÅTALA","ÅTALS","ÅTAMT","ÅTELS","ÅTENA","ÅTGÅR","ÅTGÅS","ÅTHUT",
+      "ÅTKOM","ÅTLYD","ÅTRÅN","ÅTRÅR","ÅTRÅS","ÅTSID","ÅTSLÅ","ÅTSÄT","ÅTTAN","ÅTTAR","ÅTTIO","ÅTTON","ÅTTOR","ÅVILA","ÄCKEL",
+      "ÄCKLA","ÄDELT","ÄDLAD","ÄDLAR","ÄDLAS","ÄDLAT","ÄDLEN","ÄDLIG","ÄGARE","ÄGDAS","ÄGDES","ÄGGAD","ÄGGAR","ÄGGAS","ÄGGAT",
+      "ÄGGEN","ÄGGET","ÄGGIG","ÄGNAD","ÄGNAR","ÄGNAS","ÄGNAT","ÄGORS","ÄKTAD","ÄKTAR","ÄKTAS","ÄKTAT","ÄKTEN","ÄLDRE","ÄLDST",
+      "ÄLGAR","ÄLGEN","ÄLGKO","ÄLSKA","ÄLTAD","ÄLTAR","ÄLTAS","ÄLTAT","ÄLVAN","ÄLVAR","ÄLVEN","ÄLVOR","ÄMBAR","ÄMNAD","ÄMNAR",
+      "ÄMNAS","ÄMNAT","ÄMNEN","ÄMNES","ÄMNET","ÄNDAD","ÄNDAN","ÄNDAR","ÄNDAS","ÄNDAT","ÄNDEN","ÄNDER","ÄNDOR","ÄNDRA","ÄNGAR",
+      "ÄNGEL","ÄNGEN","ÄNGER","ÄNGLA","ÄNKAN","ÄNKOR","ÄNNEN","ÄNNET","ÄNTRA","ÄPPEL","ÄPPLE","ÄRADE","ÄRANS","ÄRBAR","ÄRGAD",
+      "ÄRGAR","ÄRGAS","ÄRGAT","ÄRGEN","ÄRGIG","ÄRING","ÄRJAD","ÄRJAR","ÄRLAN","ÄRLIG","ÄRLOR","ÄRMAR","ÄRMEN","ÄRNAD","ÄRNAR",
+      "ÄRNAS","ÄRNAT","ÄRRAD","ÄRRAR","ÄRRAS","ÄRRAT","ÄRREN","ÄRRET","ÄRRIG","ÄRTAN","ÄRTEN","ÄRTIG","ÄRTOR","ÄRVAD","ÄRVAR",
+      "ÄRVAS","ÄRVDA","ÄRVDE","ÄRVER","ÄSKAD","ÄSKAR","ÄSKAS","ÄSKAT","ÄSPEN","ÄSPIN","ÄSSAD","ÄSSAR","ÄSSAS","ÄSSAT","ÄSSEN",
+      "ÄSSES","ÄSSET","ÄSSJA","ÄTARE","ÄTBAR","ÄTENS","ÄTETS","ÄTIGT","ÄTLIG","ÄTNA","ÄTTAD","ÄTTAR","ÄTTAS","ÄTTAT","ÄTTEN",
+      "ÄTTER","ÄTTIG","ÄTTIK","ÄVJAN","ÄVJIG","ÄVJOR","ÄVLAD","ÄVLAR","ÄVLAS","ÄVLAT","ÄXLAD","ÄXLAR","ÄXLAS","ÄXLAT","ÖARNA",
+      "ÖBÅGE","ÖDANS","ÖDARS","ÖDDAS","ÖDDES","ÖDENA","ÖDENS","ÖDETS","ÖDLAN","ÖDLOR","ÖDSLA","ÖGATS","ÖGLAD","ÖGLAN","ÖGLAR",
+      "ÖGLAS","ÖGLAT","ÖGLOR","ÖGNAD","ÖGNAR","ÖGNAS","ÖGNAT","ÖGONA","ÖGONS","ÖKADE","ÖKARE","ÖKARS","ÖKENS","ÖKETS","ÖKNAR",
+      "ÖKNEN","ÖKÄND","ÖKÄNT","ÖLAND","ÖLARS","ÖLBAR","ÖLBEN","ÖLBIL","ÖLBOK","ÖLBUK","ÖLBUR","ÖLENS","ÖLETS","ÖLFAT","ÖLHAL",
+      "ÖLHAK","ÖLHUS","ÖLKAJ","ÖLKOR","ÖLKRO","ÖLKÖP","ÖLLAG","ÖLMAG","ÖLMAN","ÖLMUG","ÖLNÄS","ÖLOST","ÖLPUB","ÖLSTO","ÖLSUP",
+      "ÖLVOM","ÖMARS","ÖMENS","ÖMHET","ÖMKAD","ÖMKAN","ÖMKAR","ÖMKAS","ÖMKAT","ÖMLIG","ÖMMAD","ÖMMAR","ÖMMAS","ÖMMAT","ÖMSAD",
+      "ÖMSAR","ÖMSAS","ÖMSAT","ÖMSES","ÖMSIG","ÖMSOM","ÖNSKA","ÖPPEN","ÖPPET","ÖPPNA","ÖRADE","ÖRARS","ÖRENS","ÖRETS","ÖRFIL",
+      "ÖRING","ÖRLIG","ÖRLOG","ÖRLOV","ÖRNAR","ÖRNBO","ÖRNEN","ÖRONS","ÖRSKA","ÖRSUS","ÖRTAD","ÖRTAR","ÖRTAS","ÖRTAT","ÖRTEN",
+      "ÖRTER","ÖRTIG","ÖRTTE","ÖSADE","ÖSARE","ÖSBAR","ÖSDON","ÖSENS","ÖSETS","ÖSKAR","ÖSTAN","ÖSTAR","ÖSTEN","ÖSTER","ÖSTOM",
+      "ÖSTRA","ÖVADE","ÖVARE","ÖVERA","ÖVIGA","ÖVIGT","ÖVLIG","ÖVRIG"
+    ];
+
+    // Filtrera, normalisera och deduplicera vid uppstart så att varje ord garanterat är exakt 5 bokstäver (A–Z, Å, Ä, Ö)
+    const VALID_WORD_REGEX = /^[A-ZÅÄÖ]{5}$/;
+    const WORD_LIST = Array.from(
+      new Set(
+        RAW_SOLUTION_WORDS
+          .map(w => w.trim().toUpperCase())
+          .filter(w => w.length === 5 && VALID_WORD_REGEX.test(w))
+      )
+    );
+    const WORD_SET = new Set(WORD_LIST);
+
+    /* =========================================================
+       2. KONSTANTER & TANGENTBORDSLAYOUT
+       ========================================================= */
+    const MAX_ATTEMPTS = 6;
+    const WORD_LENGTH = 5;
+    const SECRET_CODE = "XYZZY";
+
+    const KEYBOARD_ROWS = [
+      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Å"],
+      ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ö", "Ä"],
+      ["ENTER", "Z", "X", "C", "V", "B", "N", "M", "⌫"]
+    ];
+
+    // Färgprioritet för tangentbordet: Grön (3) > Gul (2) > Mörkad (1) > Oanvänd (0)
+    const KEY_PRIORITY = {
+      unused: 0,
+      absent: 1,
+      present: 2,
+      correct: 3
+    };
+
+    const STORAGE_KEYS = {
+      DAILY_STATE: "ordel_daily_state_v2",
+      STATS: "ordel_stats_v2",
+      SETTINGS: "ordel_settings_v2"
+    };
+
+    /* =========================================================
+       3. APPLIKATIONSTILLSTÅND
+       ========================================================= */
+    let currentDateKey = getLocalDateKey();
+
+    let settings = {
+      hardMode: false,
+      strictDict: true
+    };
+
+    let stats = {
+      played: 0,
+      wins: 0,
+      currentStreak: 0,
+      maxStreak: 0,
+      distribution: [0, 0, 0, 0, 0, 0],
+      lastCompletedDate: null
+    };
+
+    let dailyGame = createEmptyGameState(getDailyWord(currentDateKey), currentDateKey);
+    let isAnimating = false;
+    let keyStates = {};
+
+    /* =========================================================
+       4. DATUM, DAGLIGT ORD & LAGRING
+       ========================================================= */
+    function getLocalDateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // Deterministiskt val av dagens ord baserat på lokalt kalenderdatum (YYYY-MM-DD)
+    function getDailyWord(dateKey) {
+      let hash = 2166136261;
+      for (let i = 0; i < dateKey.length; i++) {
+        hash ^= dateKey.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const index = Math.abs(hash) % WORD_LIST.length;
+      return WORD_LIST[index];
+    }
+
+    function createEmptyGameState(solution, dateKey) {
+      return {
+        dateKey,
+        solution,
+        guesses: [],
+        evaluations: [],
+        currentInput: "",
+        status: "playing", // "playing" | "won" | "lost"
+        hardModeUsed: settings.hardMode
+      };
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          settings.hardMode = Boolean(parsed.hardMode);
+          settings.strictDict = parsed.strictDict !== undefined ? Boolean(parsed.strictDict) : true;
+        }
+      } catch (e) { /* Ignorera lagringsfel */ }
+
+      try {
+        const savedStats = localStorage.getItem(STORAGE_KEYS.STATS);
+        if (savedStats) {
+          const parsed = JSON.parse(savedStats);
+          stats = {
+            played: Number(parsed.played) || 0,
+            wins: Number(parsed.wins) || 0,
+            currentStreak: Number(parsed.currentStreak) || 0,
+            maxStreak: Number(parsed.maxStreak) || 0,
+            distribution: Array.isArray(parsed.distribution) && parsed.distribution.length === 6
+              ? parsed.distribution.map(n => Number(n) || 0)
+              : [0, 0, 0, 0, 0, 0],
+            lastCompletedDate: parsed.lastCompletedDate || null
+          };
+        }
+      } catch (e) { /* Ignorera lagringsfel */ }
+
+      try {
+        const savedDaily = localStorage.getItem(STORAGE_KEYS.DAILY_STATE);
+        if (savedDaily) {
+          const parsed = JSON.parse(savedDaily);
+          if (parsed && parsed.dateKey === currentDateKey && VALID_WORD_REGEX.test(parsed.solution)) {
+            dailyGame = {
+              dateKey: parsed.dateKey,
+              solution: parsed.solution,
+              guesses: Array.isArray(parsed.guesses) ? parsed.guesses : [],
+              evaluations: Array.isArray(parsed.evaluations) ? parsed.evaluations : [],
+              currentInput: typeof parsed.currentInput === "string" ? parsed.currentInput.slice(0, WORD_LENGTH) : "",
+              status: ["playing", "won", "lost"].includes(parsed.status) ? parsed.status : "playing",
+              hardModeUsed: Boolean(parsed.hardModeUsed)
+            };
+          } else {
+            dailyGame = createEmptyGameState(getDailyWord(currentDateKey), currentDateKey);
+            saveDailyState();
+          }
+        }
+      } catch (e) {
+        dailyGame = createEmptyGameState(getDailyWord(currentDateKey), currentDateKey);
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      } catch (e) { /* Ignorera */ }
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats));
+      } catch (e) { /* Ignorera */ }
+    }
+
+    function saveDailyState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DAILY_STATE, JSON.stringify(dailyGame));
+      } catch (e) { /* Ignorera */ }
+    }
+
+    /* =========================================================
+       5. UTVÄRDERINGSLOGIK (TVÅSTEG & TANGENTBORDSPRIORITET)
+       ========================================================= */
+    function evaluateGuess(guess, solution) {
+      const result = Array(WORD_LENGTH).fill("absent");
+      const remainingCounts = {};
+
+      for (let i = 0; i < WORD_LENGTH; i++) {
+        const ch = solution[i];
+        remainingCounts[ch] = (remainingCounts[ch] || 0) + 1;
+      }
+
+      // Steg 1: Exakta träffar (grön) först
+      for (let i = 0; i < WORD_LENGTH; i++) {
+        if (guess[i] === solution[i]) {
+          result[i] = "correct";
+          remainingCounts[guess[i]]--;
+        }
+      }
+
+      // Steg 2: Rätt bokstav på fel plats (gul) så länge kvarvarande antal > 0
+      for (let i = 0; i < WORD_LENGTH; i++) {
+        if (result[i] !== "correct") {
+          const ch = guess[i];
+          if (remainingCounts[ch] && remainingCounts[ch] > 0) {
+            result[i] = "present";
+            remainingCounts[ch]--;
+          }
+        }
+      }
+
+      return result;
+    }
+
+    // Bygg om tangentbordsfärger med strikt uppgradering (aldrig nedgradering)
+    function rebuildKeyStates() {
+      keyStates = {};
+      for (let r = 0; r < dailyGame.guesses.length; r++) {
+        const guess = dailyGame.guesses[r];
+        const evalRow = dailyGame.evaluations[r];
+        for (let c = 0; c < WORD_LENGTH; c++) {
+          const letter = guess[c];
+          const newState = evalRow[c];
+          const prevState = keyStates[letter] || "unused";
+          if (KEY_PRIORITY[newState] > KEY_PRIORITY[prevState]) {
+            keyStates[letter] = newState;
+          }
+        }
+      }
+      renderKeyboardColors();
+    }
+
+    /* =========================================================
+       6. SVÅRT LÄGE (HARD MODE) – VALIDERING
+       ========================================================= */
+    function validateHardMode(guess) {
+      const requiredPositions = {};
+      const minLetterCounts = {};
+
+      for (let r = 0; r < dailyGame.guesses.length; r++) {
+        const prevGuess = dailyGame.guesses[r];
+        const prevEval = dailyGame.evaluations[r];
+        const rowRevealedCounts = {};
+
+        for (let c = 0; c < WORD_LENGTH; c++) {
+          const letter = prevGuess[c];
+          const state = prevEval[c];
+          if (state === "correct") {
+            requiredPositions[c] = letter;
+            rowRevealedCounts[letter] = (rowRevealedCounts[letter] || 0) + 1;
+          } else if (state === "present") {
+            rowRevealedCounts[letter] = (rowRevealedCounts[letter] || 0) + 1;
+          }
+        }
+
+        for (const [letter, count] of Object.entries(rowRevealedCounts)) {
+          if (!minLetterCounts[letter] || count > minLetterCounts[letter]) {
+            minLetterCounts[letter] = count;
+          }
+        }
+      }
+
+      // Kontrollera exakta gröna positioner
+      for (let c = 0; c < WORD_LENGTH; c++) {
+        if (requiredPositions[c] && guess[c] !== requiredPositions[c]) {
+          return `Position ${c + 1} måste vara ${requiredPositions[c]}`;
+        }
+      }
+
+      // Kontrollera minimiantal för alla avslöjade bokstäver
+      const guessCounts = {};
+      for (let c = 0; c < WORD_LENGTH; c++) {
+        guessCounts[guess[c]] = (guessCounts[guess[c]] || 0) + 1;
+      }
+
+      for (const [letter, reqCount] of Object.entries(minLetterCounts)) {
+        const actualCount = guessCounts[letter] || 0;
+        if (actualCount < reqCount) {
+          if (reqCount === 1) {
+            return `Gissningen måste innehålla ${letter}`;
+          }
+          return `Måste innehålla minst ${reqCount} st ${letter}`;
+        }
+      }
+
+      return null;
+    }
+
+    /* =========================================================
+       7. DOM-RENDERING
+       ========================================================= */
+    const boardEl = document.getElementById("board");
+    const keyboardEl = document.getElementById("keyboard");
+    const toastContainerEl = document.getElementById("toastContainer");
+
+    function buildBoardDOM() {
+      boardEl.innerHTML = "";
+      for (let r = 0; r < MAX_ATTEMPTS; r++) {
+        const rowEl = document.createElement("div");
+        rowEl.className = "row";
+        rowEl.dataset.row = r;
+        for (let c = 0; c < WORD_LENGTH; c++) {
+          const tileEl = document.createElement("div");
+          tileEl.className = "tile";
+          tileEl.dataset.row = r;
+          tileEl.dataset.col = c;
+          rowEl.appendChild(tileEl);
+        }
+        boardEl.appendChild(rowEl);
+      }
+    }
+
+    function buildKeyboardDOM() {
+      keyboardEl.innerHTML = "";
+      KEYBOARD_ROWS.forEach(rowKeys => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "kb-row";
+        rowKeys.forEach(keyLabel => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "key";
+          if (keyLabel === "ENTER") {
+            btn.classList.add("key-wide", "key-enter");
+          } else if (keyLabel === "⌫") {
+            btn.classList.add("key-wide");
+          }
+          btn.textContent = keyLabel;
+          btn.dataset.key = keyLabel;
+          btn.addEventListener("click", () => handleKeyInput(keyLabel));
+          rowEl.appendChild(btn);
+        });
+        keyboardEl.appendChild(rowEl);
+      });
+    }
+
+    function renderBoard() {
+      const rows = boardEl.querySelectorAll(".row");
+
+      rows.forEach((rowEl, r) => {
+        rowEl.classList.remove("shake");
+        const tiles = rowEl.querySelectorAll(".tile");
+
+        if (r < dailyGame.guesses.length) {
+          const guess = dailyGame.guesses[r];
+          const evalRow = dailyGame.evaluations[r];
+          tiles.forEach((tile, c) => {
+            tile.textContent = guess[c];
+            tile.dataset.state = evalRow[c];
+            tile.classList.remove("pop", "flip", "win-bounce");
+          });
+        } else if (r === dailyGame.guesses.length && dailyGame.status === "playing") {
+          tiles.forEach((tile, c) => {
+            const ch = dailyGame.currentInput[c] || "";
+            tile.textContent = ch;
+            tile.dataset.state = ch ? "tbd" : "";
+            tile.classList.remove("flip", "win-bounce");
+          });
+        } else {
+          tiles.forEach(tile => {
+            tile.textContent = "";
+            tile.dataset.state = "";
+            tile.classList.remove("pop", "flip", "win-bounce");
+          });
+        }
+      });
+
+      rebuildKeyStates();
+      updateHeaderUI();
+    }
+
+    function renderKeyboardColors() {
+      const keys = keyboardEl.querySelectorAll(".key");
+      keys.forEach(btn => {
+        const k = btn.dataset.key;
+        if (k === "ENTER" || k === "⌫") return;
+        const state = keyStates[k];
+        if (state) {
+          btn.dataset.state = state;
+        } else {
+          delete btn.dataset.state;
+        }
+      });
+    }
+
+    function updateHeaderUI() {
+      document.getElementById("headerDate").textContent = currentDateKey;
+      document.getElementById("hardBadge").classList.toggle("visible", settings.hardMode);
+      document.getElementById("toggleHardMode").checked = settings.hardMode;
+      document.getElementById("toggleStrictDict").checked = settings.strictDict;
+    }
+
+    /* =========================================================
+       8. TOAST & ANIMATIONER
+       ========================================================= */
+    function showToast(message, duration = 2200, isAccent = false) {
+      const toast = document.createElement("div");
+      toast.className = "toast" + (isAccent ? " toast-accent" : "");
+      toast.textContent = message;
+      toastContainerEl.prepend(toast);
+
+      while (toastContainerEl.children.length > 3) {
+        toastContainerEl.lastChild.remove();
+      }
+
+      setTimeout(() => {
+        toast.classList.add("fade-out");
+        setTimeout(() => toast.remove(), 260);
+      }, duration);
+    }
+
+    function shakeRow(rowIndex) {
+      const rowEl = boardEl.querySelector(`.row[data-row="${rowIndex}"]`);
+      if (!rowEl) return;
+      rowEl.classList.remove("shake");
+      void rowEl.offsetWidth;
+      rowEl.classList.add("shake");
+    }
+
+    /* =========================================================
+       9. SPELINTERAKTION & HEMLIG KOD
+       ========================================================= */
+    function handleKeyInput(key) {
+      if (isAnimating) return;
+      if (document.querySelector(".modal-backdrop.open")) return;
+      if (dailyGame.status !== "playing") return;
+
+      if (key === "⌫" || key === "BACKSPACE") {
+        if (dailyGame.currentInput.length > 0) {
+          dailyGame.currentInput = dailyGame.currentInput.slice(0, -1);
+          const r = dailyGame.guesses.length;
+          const c = dailyGame.currentInput.length;
+          const tile = boardEl.querySelector(`.tile[data-row="${r}"][data-col="${c}"]`);
+          if (tile) {
+            tile.textContent = "";
+            tile.dataset.state = "";
+          }
+          saveDailyState();
+        }
+        return;
+      }
+
+      if (key === "ENTER") {
+        submitGuess();
+        return;
+      }
+
+      if (/^[A-ZÅÄÖ]$/.test(key)) {
+        if (dailyGame.currentInput.length < WORD_LENGTH) {
+          const r = dailyGame.guesses.length;
+          const c = dailyGame.currentInput.length;
+          dailyGame.currentInput += key;
+          const tile = boardEl.querySelector(`.tile[data-row="${r}"][data-col="${c}"]`);
+          if (tile) {
+            tile.textContent = key;
+            tile.dataset.state = "tbd";
+            tile.classList.remove("pop");
+            void tile.offsetWidth;
+            tile.classList.add("pop");
+          }
+          saveDailyState();
+        }
+      }
+    }
+
+    function submitGuess() {
+      const rowIndex = dailyGame.guesses.length;
+      const guess = dailyGame.currentInput.toUpperCase();
+
+      // HEMLIG KOD: XYZZY (fungerar alltid, drar inget försök, tömmer raden)
+      if (guess === SECRET_CODE) {
+        dailyGame.currentInput = "";
+        const rowTiles = boardEl.querySelectorAll(`.tile[data-row="${rowIndex}"]`);
+        rowTiles.forEach(tile => {
+          tile.textContent = "";
+          tile.dataset.state = "";
+          tile.classList.remove("pop");
+        });
+        saveDailyState();
+        openSecretModal(dailyGame.solution);
+        return;
+      }
+
+      if (guess.length < WORD_LENGTH) {
+        shakeRow(rowIndex);
+        showToast("För kort ord (5 bokstäver krävs)");
+        return;
+      }
+
+      // Validera Svårt läge
+      if (settings.hardMode && dailyGame.guesses.length > 0) {
+        const hardError = validateHardMode(guess);
+        if (hardError) {
+          shakeRow(rowIndex);
+          showToast(hardError, 2600);
+          return;
+        }
+      }
+
+      // Validera mot svensk ordlista om Strikt ordlista är på
+      if (settings.strictDict && !WORD_SET.has(guess)) {
+        shakeRow(rowIndex);
+        showToast("Ordet finns inte i ordlistan");
+        return;
+      }
+
+      const evaluation = evaluateGuess(guess, dailyGame.solution);
+      if (dailyGame.guesses.length === 0) {
+        dailyGame.hardModeUsed = settings.hardMode;
+      }
+      dailyGame.guesses.push(guess);
+      dailyGame.evaluations.push(evaluation);
+      dailyGame.currentInput = "";
+
+      const isWin = evaluation.every(s => s === "correct");
+      const isLoss = !isWin && dailyGame.guesses.length >= MAX_ATTEMPTS;
+
+      if (isWin) dailyGame.status = "won";
+      else if (isLoss) dailyGame.status = "lost";
+
+      saveDailyState();
+
+      // 3D flip-animation
+      isAnimating = true;
+      const rowTiles = boardEl.querySelectorAll(`.tile[data-row="${rowIndex}"]`);
+
+      rowTiles.forEach((tile, i) => {
+        setTimeout(() => {
+          tile.classList.add("flip");
+          setTimeout(() => {
+            tile.dataset.state = evaluation[i];
+          }, 250);
+        }, i * 170);
+      });
+
+      const totalFlipDuration = (WORD_LENGTH - 1) * 170 + 540;
+      setTimeout(() => {
+        isAnimating = false;
+        rebuildKeyStates();
+
+        if (isWin) {
+          const praise = ["Genialt!", "Fantastiskt!", "Strålande!", "Snyggt jobbat!", "Bra klarat!", "Puh, på sista!"];
+          showToast(praise[rowIndex] || "Snyggt!", 2600, true);
+
+          rowTiles.forEach((tile, i) => {
+            setTimeout(() => {
+              tile.classList.remove("flip");
+              tile.classList.add("win-bounce");
+            }, i * 85);
+          });
+
+          recordDailyStats(true, dailyGame.guesses.length);
+          setTimeout(() => openModal("modalStats"), 1350);
+        } else if (isLoss) {
+          showToast(`Rätt ord var: ${dailyGame.solution}`, 4000);
+          recordDailyStats(false, 0);
+          setTimeout(() => openModal("modalStats"), 1500);
+        }
+      }, totalFlipDuration);
+    }
+
+    function recordDailyStats(won, attempts) {
+      if (stats.lastCompletedDate === currentDateKey) return;
+      stats.played++;
+      if (won) {
+        stats.wins++;
+        stats.currentStreak++;
+        if (stats.currentStreak > stats.maxStreak) {
+          stats.maxStreak = stats.currentStreak;
+        }
+        if (attempts >= 1 && attempts <= 6) {
+          stats.distribution[attempts - 1]++;
+        }
+      } else {
+        stats.currentStreak = 0;
+      }
+      stats.lastCompletedDate = currentDateKey;
+      saveStats();
+      renderStats();
+    }
+
+    /* =========================================================
+       10. STATISTIK, DELNING & MIDNATTSNEDRÄKNING
+       ========================================================= */
+    function renderStats() {
+      document.getElementById("statPlayed").textContent = stats.played;
+      const winPct = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
+      document.getElementById("statWinPct").textContent = `${winPct}%`;
+      document.getElementById("statStreak").textContent = stats.currentStreak;
+      document.getElementById("statMaxStreak").textContent = stats.maxStreak;
+
+      const distList = document.getElementById("distList");
+      distList.innerHTML = "";
+      const maxVal = Math.max(...stats.distribution, 1);
+      const lastWinRow = dailyGame.status === "won" ? dailyGame.guesses.length - 1 : -1;
+
+      stats.distribution.forEach((count, idx) => {
+        const row = document.createElement("div");
+        row.className = "dist-row";
+        const pct = Math.max(8, Math.round((count / maxVal) * 100));
+        row.innerHTML = `
+          <span class="dist-num">${idx + 1}</span>
+          <div class="dist-bar-wrap">
+            <div class="dist-bar ${idx === lastWinRow ? "highlight" : ""}" style="width: ${pct}%">${count}</div>
+          </div>
+        `;
+        distList.appendChild(row);
+      });
+    }
+
+    function shareResult() {
+      if (dailyGame.status === "playing") {
+        showToast("Slutför dagens ord innan du delar!");
+        return;
+      }
+
+      const scoreText = dailyGame.status === "won" ? `${dailyGame.guesses.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
+      const hardStar = dailyGame.hardModeUsed ? "*" : "";
+      const emojiGrid = dailyGame.evaluations
+        .map(row =>
+          row
+            .map(s => (s === "correct" ? "🟩" : s === "present" ? "🟨" : "⬛"))
+            .join("")
+        )
+        .join("\n");
+
+      const text = `ORDEL ${dailyGame.dateKey} ${scoreText}${hardStar}\n\n${emojiGrid}`;
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Resultat kopierat till urklipp!", 2200, true);
+      } catch (err) {
+        showToast("Kunde inte kopiera resultatet");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function updateMidnightCountdown() {
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+
+      // Automatiskt midnattsbyte kl. 00:00:00 lokal tid
+      if (todayKey !== currentDateKey) {
+        currentDateKey = todayKey;
+        dailyGame = createEmptyGameState(getDailyWord(currentDateKey), currentDateKey);
+        saveDailyState();
+        renderBoard();
+        showToast("Nytt Dagens ord har släppts!", 3000, true);
+      }
+
+      const nextMidnight = new Date(now);
+      nextMidnight.setHours(24, 0, 0, 0);
+      const diffMs = Math.max(0, nextMidnight - now);
+      const hrs = String(Math.floor(diffMs / 3600000)).padStart(2, "0");
+      const mins = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2, "0");
+      const secs = String(Math.floor((diffMs % 60000) / 1000)).padStart(2, "0");
+
+      const timerEl = document.getElementById("countdownTimer");
+      if (timerEl) timerEl.textContent = `${hrs}:${mins}:${secs}`;
+    }
+
+    /* =========================================================
+       11. MODALER & INSTÄLLNINGAR
+       ========================================================= */
+    function openModal(id) {
+      if (id === "modalStats") renderStats();
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    function openSecretModal(word) {
+      const container = document.getElementById("secretWordDisplay");
+      container.innerHTML = "";
+      for (const ch of word) {
+        const box = document.createElement("div");
+        box.className = "secret-letter";
+        box.textContent = ch;
+        container.appendChild(box);
+      }
+      openModal("modalSecret");
+    }
+
+    function attemptToggleHardMode(newValue) {
+      if (dailyGame.guesses.length > 0 && dailyGame.status === "playing") {
+        document.getElementById("toggleHardMode").checked = settings.hardMode;
+        showToast("Svårt läge kan bara ändras innan första gissningen", 2600);
+        return;
+      }
+      settings.hardMode = newValue;
+      dailyGame.hardModeUsed = newValue;
+      saveSettings();
+      saveDailyState();
+      updateHeaderUI();
+      showToast(newValue ? "Svårt läge aktiverat" : "Svårt läge inaktiverat", 1800, newValue);
+    }
+
+    /* =========================================================
+       12. EVENT LISTENERS & INITIERING
+       ========================================================= */
+    function bindEvents() {
+      document.addEventListener("keydown", e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+          return;
+        }
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleKeyInput("ENTER");
+        } else if (e.key === "Backspace") {
+          e.preventDefault();
+          handleKeyInput("BACKSPACE");
+        } else {
+          const upper = e.key.toUpperCase();
+          if (/^[A-ZÅÄÖ]$/.test(upper)) {
+            e.preventDefault();
+            handleKeyInput(upper);
+          }
+        }
+      });
+
+      document.getElementById("btnHelp").addEventListener("click", () => openModal("modalHelp"));
+      document.getElementById("btnStats").addEventListener("click", () => openModal("modalStats"));
+      document.getElementById("btnSettings").addEventListener("click", () => openModal("modalSettings"));
+      document.getElementById("btnShare").addEventListener("click", shareResult);
+
+      document.getElementById("toggleHardMode").addEventListener("change", e => {
+        attemptToggleHardMode(e.target.checked);
+      });
+
+      document.getElementById("toggleStrictDict").addEventListener("change", e => {
+        settings.strictDict = e.target.checked;
+        saveSettings();
+        showToast(settings.strictDict ? "Strikt ordlista på" : "Strikt ordlista av", 1600);
+      });
+
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+        backdrop.addEventListener("click", e => {
+          if (e.target === backdrop) backdrop.classList.remove("open");
+        });
+      });
+    }
+
+    function init() {
+      loadFromStorage();
+      buildBoardDOM();
+      buildKeyboardDOM();
+      bindEvents();
+      renderBoard();
+      renderStats();
+      updateMidnightCountdown();
+      setInterval(updateMidnightCountdown, 1000);
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
